@@ -123,7 +123,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="7" width="20" height="18" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.6" opacity=".55"/><path d="M11 21V11h6a3 3 0 0 1 0 6h-6" fill="none" stroke="#ff8c00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
- <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 1.4</span></h1>
+ <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 1.5</span></h1>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
 </header>
 <input type="file" id="fi" accept=".eps,application/postscript" hidden>
@@ -151,9 +151,10 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <div class="sec">
   <h3>สีเส้นในแบบ → คำสั่งตัด</h3>
   <div class="legend">
-   <div class="lg"><i style="background:#57d669"></i><div><b>สีชิ้นงาน (สีไม้)</b><span>ขอบนอก = ตัดนอก, รู/ช่อง = ตัดใน (ชั้นในสุดก่อน) · รู Ø3 = รูไกด์ · ลึก ความหนา + 0.4</span></div></div>
+   <div class="lg"><i style="background:#57d669"></i><div><b>สีชิ้นงาน (สีไม้)</b><span>เขียวทุกเฉด MDF6 · แดง MDF9 · ส้ม PLY9 · ชมพู/บานเย็น PLY5 · ฟ้า MDF4 · ขอบนอก = ตัดนอก, รู/ช่อง = ตัดใน (ชั้นในสุดก่อน) · รู Ø3 = รูไกด์ · ลึก ความหนา + 0.4</span></div></div>
    <div class="lg"><i style="background:#650000"></i><div><b>แดงเข้ม — ตัวอักษร</b><span>ร่องตามเส้น ลึก 0.3 มม.</span></div></div>
-   <div class="lg"><i style="background:#ff0000"></i><div><b>แดง — R45</b><span>ไฟล์แยก ดอก R45 ลึก ความหนา − 1.2</span></div></div>
+   <div class="lg"><i style="background:#ff0000"></i><div><b>แดง — R45</b><span>ไฟล์แยก ดอก 3 มม. ลง 2 ครั้ง ลึก ความหนา − 1.2 · แผ่นที่ชิ้นงานสีแดง (MDF9) ใช้เส้นดำแทน</span></div></div>
+   <div class="lg"><i style="background:#ffff00"></i><div><b>เหลือง (ในชิ้นงาน) — ตัดใน + tab</b><span>ช่องที่ต้องเหลือ tab หนา 4 ยาว 5 มม. วางให้อัตโนมัติ</span></div></div>
    <div class="lg"><i style="background:#8f6838"></i><div><b>น้ำตาล — ร่องดัดโค้ง</b><span>ตามเส้น ลึก ความหนา − 2</span></div></div>
    <div class="lg"><i style="background:#0000ff"></i><div><b>น้ำเงิน — pocket</b><span>กัดเป็นแอ่ง ลึก 1.3 มม.</span></div></div>
    <div class="lg"><i style="background:#9900cc"></i><div><b>ม่วง — ตัดกลางเส้น + tab</b><span>ลายอัด · tab หนา 4 ยาว 5 มม. วางให้อัตโนมัติ</span></div></div>
@@ -202,12 +203,12 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <div id="upd" hidden role="status"><span id="updT">มีรุ่นใหม่</span><button id="updGo">อัปเดตเลย</button></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 1.4';
+const APP_VER='V 1.5';
 const $=id=>document.getElementById(id);
-const COL={'GUIDE HOLES':'#e8590c','POCKET':'#1098ad','GROOVE':'#9c36b5','KERF':'#8f6838','INSIDE':'#2f9e44','PURPLE':'#7048e8','OUTSIDE':'#1971c2','R45':'#e03131'};
-const TH={'GUIDE HOLES':'รูไกด์','POCKET':'pocket','GROOVE':'ร่องตัวอักษร','KERF':'ร่องดัดโค้ง','INSIDE':'ตัดใน','PURPLE':'ตัดกลาง + tab','OUTSIDE':'ตัดนอก','R45':'R45'};
+const COL={'GUIDE HOLES':'#e8590c','POCKET':'#1098ad','GROOVE':'#9c36b5','KERF':'#8f6838','INSIDE':'#2f9e44','INSIDE TABS':'#f08c00','PURPLE':'#7048e8','OUTSIDE':'#1971c2','R45':'#e03131'};
+const TH={'GUIDE HOLES':'รูไกด์','POCKET':'pocket','GROOVE':'ร่องตัวอักษร','KERF':'ร่องดัดโค้ง','INSIDE':'ตัดใน','INSIDE TABS':'ตัดใน + tab','PURPLE':'ตัดกลาง + tab','OUTSIDE':'ตัดนอก','R45':'R45'};
 const KTH={outside:'ตัดนอก (Outside)',inside:'ตัดใน (Inside)',on:'ตัดกลางเส้น (On)',drill:'เจาะ (Drill)',pocket:'Pocket'};
-const KIND={BODY:['ชิ้นงาน',null],LABEL:['ตัวอักษร','#650000'],R45:['R45','#ff0000'],KERF:['ร่องดัดโค้ง','#8f6838'],POCKET:['pocket','#0000ff'],PURPLE:['ตัดกลาง+tab','#9900cc']};
+const KIND={BODY:['ชิ้นงาน',null],LABEL:['ตัวอักษร','#650000'],R45:['R45','#ff0000'],KERF:['ร่องดัดโค้ง','#8f6838'],POCKET:['pocket','#0000ff'],PURPLE:['ตัดกลาง+tab','#9900cc'],INTABS:['ตัดใน+tab','#ffff00']};
 const WOODS=[['MDF6',6],['MDF4',4],['MDF9',9],['PLY9',9],['PLY5',5],['กระดาษอัด2.5',2.5]];
 const woodTxt=w=>w==='กระดาษอัด2.5'?'กระดาษอัด 2.5':w;
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -271,7 +272,7 @@ function renderJob(){if(!JOB)return;$('fname').textContent=JOB.name;$('fsize').t
   if(s.running)h+=`<div class="file"><div class="row"><span class="st run"></span><span class="nm">กำลังคำนวณ…</span></div></div>`;
   if(r)r.files.forEach((f,i)=>{const cur=CUR&&CUR.si===s.index&&CUR.fi===i;
    h+=`<div class="file"><div class="row"><span class="st ${f.ok?'ok':'bad'}">${f.ok?'✓':'✗'}</span><span class="nm">${esc(f.name)}</span></div>
-   <div class="sm">${f.ok?'ตรวจผ่าน':'<b style="color:var(--bad)">ไม่ผ่านการตรวจ — บันทึกไม่ได้</b>'} · ${f.job==='R45'?'ดอก R45 (End Mill 3 มม. ลงทีเดียว)':'ดอก '+f.job} · ประมาณ ${f.preview.minutes} นาที · ${f.lines.toLocaleString()} บรรทัด<br>${esc(tpSummary(f))}</div>`;
+   <div class="sm">${f.ok?'ตรวจผ่าน':'<b style="color:var(--bad)">ไม่ผ่านการตรวจ — บันทึกไม่ได้</b>'} · ${f.job==='R45'?'ดอก R45 (End Mill 3 มม. ลง 2 ครั้ง)':'ดอก '+f.job} · ประมาณ ${f.preview.minutes} นาที · ${f.lines.toLocaleString()} บรรทัด<br>${esc(tpSummary(f))}</div>`;
    if(!f.ok)h+=`<ul class="err">${f.errors.slice(0,8).map(e=>`<li>${esc(e)}</li>`).join('')}${f.errors.length>8?`<li>…อีก ${f.errors.length-8} ข้อ</li>`:''}</ul>`;
    const w=groupMsg(f.warn);if(w.length)h+=`<div class="note" style="margin-left:34px">${w.slice(0,6).map(esc).join('<br>')}${w.length>6?`<br>…อีก ${w.length-6} ข้อ`:''}</div>`;
    h+=`<div class="acts"><button class="btn${cur?' cur':''}" data-view="${s.index},${i}">ดูทางเดินดอก</button><button class="btn pri" data-save="${s.index},${i}"${f.ok?'':' disabled'}>บันทึก .tap</button></div></div>`});

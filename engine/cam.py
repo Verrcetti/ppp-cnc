@@ -15,7 +15,7 @@ HOME_Z = 20.0
 TOOLS = {   # from the user's Cut2D Tool Database (read-only)
     '2.5MM': dict(name='End Mill (2.5 mm)', dia=2.5, pass_depth=4.7, feed=1800.0, plunge=200.0, rpm=18000),
     '3MM':   dict(name='End Mill (3 mm) ลง 2 ครั้ง', dia=3.0, pass_depth=4.7, feed=1800.0, plunge=200.0, rpm=18000),
-    'R45':   dict(name='End Mill (3 mm) ลงทีเดียว', dia=3.0, pass_depth=99.0, feed=1800.0, plunge=200.0, rpm=18000),
+    'R45':   dict(name='End Mill (3 mm) ลง 2 ครั้ง', dia=3.0, pass_depth=4.7, feed=1800.0, plunge=200.0, rpm=18000),  # user 11/12: no more 'ลงทีเดียว'
 }
 
 # ---------------------------------------------------------------- geometry helpers
@@ -142,11 +142,12 @@ def classify(items):
         f = dict(pts=it['pts'], level=lv, poly=pg, circle=c, part=it.get('part'))
         if c is not None and 1.4 <= c[2] <= 1.6:          # Ø3 circle = guide hole, whatever it sits in
             feats['GUIDE HOLES'].append(f)
-        elif lv % 2 == 1:
+        elif lv % 2 == 1 or (c is not None and c[2] < 1.4):     # tiny circles are holes, never parts
+            if lv % 2 == 0: f = dict(f, level=lv + 1)
             feats['INSIDE'].append(f)
         else:
             feats['OUTSIDE'].append(f)
-    for k in ('LABEL', 'KERF', 'R45', 'PURPLE', 'POCKET'):
+    for k in ('LABEL', 'KERF', 'R45', 'PURPLE', 'POCKET', 'INTABS'):
         feats[k] = []
         for it in items:
             if it['kind'] != k: continue
@@ -298,6 +299,24 @@ def place_tabs(pts, closed, r):
     chosen = [c for c in chosen if span < c < L - span]
     return sorted((round(c - span / 2, 4), round(c + span / 2, 4)) for c in chosen)
 
+def _intabs(feats, TP, tool, r, cut, pos, warn):
+    """yellow closed lines inside a part: inside cut (offset in, CCW climb) that keeps tabs (user rule 11/12/2569)"""
+    paths = []
+    for f in feats['INTABS']:
+        if not f['closed']:
+            warn.append(f'เส้นเหลืองไม่ปิด ไม่ได้ตัด ใกล้ {np.round(f["pts"][0],1).tolist()}'); continue
+        rings = offset_loop(f['pts'], r, 'in')
+        if not rings: warn.append(f'ช่องเส้นเหลืองเล็กกว่าดอก ไม่ได้ตัด ใกล้ {np.round(f["pts"][0],1).tolist()}')
+        paths += [dict(pts=q, closed=True, src=f) for q in rings]
+    if not paths: return pos
+    paths, pos = order_greedy(paths, pos)
+    for p in paths:
+        p['tabs'] = place_tabs(p['pts'], True, r)
+        if len(p['tabs']) < 2: warn.append(f'ช่องเส้นเหลืองวาง tab ได้ {len(p["tabs"])} จุด ใกล้ {np.round(p["pts"][0],1).tolist()}')
+    TP.append(dict(name='INSIDE TABS', kind='inside', depth=cut, levels=depth_levels(cut, tool['pass_depth']), paths=paths,
+                   tab_z=round(-cut + TAB_THICK, 3)))
+    return pos
+
 def _purple(feats, TP, tool, r, cut, pos, warn):
     paths = []
     for f in feats['PURPLE']:
@@ -363,8 +382,9 @@ def build_job(feats, job, thick, tabs=None):
         for side in ('in', 'out'):
             src = [f for f in (ins if side == 'in' else outs) if f['level'] == lv]
             if not src: continue
-            if side == 'out' and lv == min(levels) and feats['PURPLE']:
-                pos = _purple(feats, TP, tool, r, cut, pos, warn)
+            if side == 'out' and lv == min(levels):
+                if feats['INTABS']: pos = _intabs(feats, TP, tool, r, cut, pos, warn)
+                if feats['PURPLE']: pos = _purple(feats, TP, tool, r, cut, pos, warn)
             paths = []
             for f in src:
                 rings = offset_loop(f['pts'], r, side)
@@ -376,6 +396,8 @@ def build_job(feats, job, thick, tabs=None):
             first = 1 if side == 'in' else 0
             TP.append(dict(name=base if lv == first else f'{base} L{lv}', kind='inside' if side == 'in' else 'outside',
                            depth=cut, levels=depth_levels(cut, tool['pass_depth']), paths=paths))
+    if feats['INTABS'] and not any(t['name'] == 'INSIDE TABS' for t in TP):
+        pos = _intabs(feats, TP, tool, r, cut, pos, warn)
     if feats['PURPLE'] and not any(t['name'] == 'PURPLE' for t in TP):
         pos = _purple(feats, TP, tool, r, cut, pos, warn)
     return TP, warn, tool

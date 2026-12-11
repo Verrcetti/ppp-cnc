@@ -143,9 +143,18 @@ WOOD = [  # body colour -> (material, thickness)
 ]
 
 def guess_wood(rgb):
-    best = min(WOOD, key=lambda w: sum((a - b) ** 2 for a, b in zip(w[0], rgb)))
-    d = math.sqrt(sum((a - b) ** 2 for a, b in zip(best[0], rgb)))
-    return (best[1], best[2]) if d < 0.35 else (None, None)
+    """wood by hue family (user rules 11/12/2569: any green = MDF6, magenta/pink = PLY5)"""
+    r, g, b = rgb
+    if g > r + 0.15 and g > b + 0.1: return ('MDF6', 6.0)                    # every green shade
+    if r > 0.75 and b > 0.5 and g < 0.6: return ('PLY5', 5.0)                # magenta #FF00FF / pink
+    if r > 0.75 and g < 0.35 and b < 0.35: return ('MDF9', 9.0)              # red
+    if r > 0.85 and 0.3 <= g <= 0.75 and b < 0.25: return ('PLY9', 9.0)      # orange
+    if r > 0.75 and g > 0.75 and b < 0.35: return ('กระดาษอัด2.5', 2.5)       # yellow (only when it is the sheet colour)
+    if b > r + 0.2 and b >= g: return ('MDF4', 4.0)                           # blue-ish body (not pure blue = pocket)
+    return (None, None)
+
+def is_red(rgb): return rgb is not None and rgb[0] > 0.75 and rgb[1] < 0.35 and rgb[2] < 0.35
+def is_yellow(rgb): return rgb is not None and rgb[0] > 0.75 and rgb[1] > 0.75 and rgb[2] < 0.35
 
 def circle_of(pts):
     """closed path that is a circle (Corel: 4 beziers, sometimes a loose approximation) -> (cx, cy, r) else None"""
@@ -159,8 +168,9 @@ def circle_of(pts):
 def _is_black(rgb): return rgb is not None and max(rgb) < 0.15
 
 def _special(rgb):
+    """colours that are never the sheet's part colour"""
     return rgb is None or near(rgb, LABEL_RGB) or near(rgb, BLUE_RGB) or near(rgb, PURPLE_RGB) or \
-        any(near(rgb, b) for b in BROWN_RGBS) or _is_black(rgb) or near(rgb, (1, 0, 0), 0.02)
+        any(near(rgb, b) for b in BROWN_RGBS) or _is_black(rgb)
 
 def sheets(data: bytes):
     """All sheets in one EPS. A sheet = a black rectangle frame, or several frames that touch (scrap boards
@@ -228,10 +238,13 @@ def _sheet(subs, lo, hi):
     if not cnt:
         return dict(items=[], W=round(W, 3), H=round(H, 3), body_rgb=None, wood=None, thick=None,
                     notes=['แผ่นนี้ไม่มีเส้นชิ้นงาน'], kinds={}, empty=True)
-    body = max(cnt, key=cnt.get)
+    # part colour = most closed loops; red counts (MDF9 parts are red) and yellow only if nothing else
+    # (yellow inside a part = inside cut with tabs)
+    pick = {k: v for k, v in cnt.items() if not is_yellow(k)} or cnt
+    body = max(pick, key=pick.get)
     wood, thick = guess_wood(body)
     items = []; kinds = {}
-    red_body = near(body, (1.0, 0.1686, 0.1686), 0.12) or near(body, (1, 0, 0), 0.06)
+    red_body = is_red(body)
     other_closed = {}
     for rgb, closed, p in subs:
         if rgb is not None and near(rgb, body, 0.01): kind = 'BODY'
@@ -239,8 +252,9 @@ def _sheet(subs, lo, hi):
         elif rgb is not None and near(rgb, BLUE_RGB): kind = 'POCKET'
         elif rgb is not None and near(rgb, PURPLE_RGB): kind = 'PURPLE'
         elif rgb is not None and any(near(rgb, b) for b in BROWN_RGBS): kind = 'KERF'
-        elif rgb is not None and near(rgb, (1, 0, 0), 0.06): kind = 'R45'          # chamfer overlay = pure red
-        elif _is_black(rgb): kind = 'R45' if (red_body and not closed) else 'BLACK'  # red parts use a black overlay
+        elif _is_black(rgb): kind = 'R45' if red_body else 'BLACK'      # red (MDF9) parts carry a black chamfer line
+        elif is_red(rgb) and not red_body: kind = 'R45'                 # chamfer line on every other sheet
+        elif is_yellow(rgb) and closed and not is_yellow(body): kind = 'INTABS'   # inside cut with tabs
         elif closed:
             kind = 'BODY'                      # closed loop in another colour = still a part / hole of this sheet
             k = hexrgb(rgb); other_closed[k] = other_closed.get(k, 0) + 1
@@ -252,9 +266,24 @@ def _sheet(subs, lo, hi):
             if c: it['circle'] = c
         items.append(it); kinds[kind] = kinds.get(kind, 0) + 1
     if other_closed:
-        notes.append('เส้นปิดสี ' + ', '.join(f'{k}×{v}' for k, v in other_closed.items()) + f' ไม่ใช่สีชิ้นงาน {hexrgb(body)} — ตัดรวมเป็นชิ้นงาน/รูด้วย ตรวจว่าเป็นไม้ชนิดเดียวกัน')
+        def wn(k):
+            w = guess_wood(tuple(int(k[i:i + 2], 16) / 255 for i in (1, 3, 5)))[0]
+            return f' ({w.replace("กระดาษอัด2.5", "กระดาษอัด 2.5")})' if w else ''
+        notes.append('มีชิ้นงานสีอื่นในแผ่น: ' + ', '.join(f'{k}{wn(k)}×{v}' for k, v in other_closed.items()) +
+                     f' — ตัดรวมกับชิ้นงานสี {hexrgb(body)} ด้วย ตรวจว่าวางถูกแผ่นไม้')
     if kinds.get('OTHER'):
         notes.append(f'มีเส้นเปิดสีอื่น {kinds["OTHER"]} เส้น (ไม่รู้ว่าเป็นคำสั่งอะไร ไม่ตัด)')
+    if red_body and kinds.get('R45'):
+        # black line counts as a chamfer only if it runs along a part edge (arrows / marks stay uncut)
+        import shapely
+        from shapely.geometry import LineString, MultiLineString
+        edges = MultiLineString([LineString(it['pts']) for it in items if it['kind'] == 'BODY'])
+        for it in items:
+            if it['kind'] == 'R45':
+                q = it['pts'][::max(1, len(it['pts']) // 40)]
+                if float(np.max(shapely.distance(shapely.points(q), edges))) > 0.2:
+                    it['kind'] = 'BLACK'; kinds['R45'] -= 1; kinds['BLACK'] = kinds.get('BLACK', 0) + 1
+        if not kinds['R45']: del kinds['R45']
     if kinds.get('BLACK'):
         notes.append(f'มีเส้นสีดำ {kinds["BLACK"]} เส้นในกรอบ เช่น ลูกศร (ไม่ตัด)')
     items = [it for it in items if it['kind'] not in ('BLACK', 'OTHER')]
