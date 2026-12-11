@@ -15,7 +15,7 @@ HOME_Z = 20.0
 TOOLS = {   # from the user's Cut2D Tool Database (read-only)
     '2.5MM': dict(name='End Mill (2.5 mm)', dia=2.5, pass_depth=4.7, feed=1800.0, plunge=200.0, rpm=18000),
     '3MM':   dict(name='End Mill (3 mm) ลง 2 ครั้ง', dia=3.0, pass_depth=4.7, feed=1800.0, plunge=200.0, rpm=18000),
-    'R45':   dict(name='End Mill (3 mm) ลง 2 ครั้ง', dia=3.0, pass_depth=4.7, feed=1800.0, plunge=200.0, rpm=18000),  # user 11/12: no more 'ลงทีเดียว'
+    'R45':   dict(name='End Mill (3 mm) ลงทีเดียว', dia=3.0, pass_depth=99.0, feed=1800.0, plunge=200.0, rpm=18000),  # R45: 3 mm, one pass only (user 11/12/2569)
 }
 
 # ---------------------------------------------------------------- geometry helpers
