@@ -91,6 +91,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 .kc span{font-size:12px;padding:2px 8px;border-radius:99px;background:light-dark(#f1efe9,#22262b);display:inline-flex;align-items:center;gap:5px}
 .kc i{width:10px;height:4px;border-radius:2px;display:inline-block}
 .note{font-size:13px;color:var(--warn);margin:4px 0}
+.ask{border:1px solid var(--acc);border-radius:12px;padding:10px 12px;margin:8px 0;background:light-dark(#fff8ee,#241c12);font-size:14px}.ask .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .file{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:8px}
 .file .row{display:flex;align-items:center;gap:8px}
 .file .st{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:600;color:#fff}
@@ -123,7 +124,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="7" width="20" height="18" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.6" opacity=".55"/><path d="M11 21V11h6a3 3 0 0 1 0 6h-6" fill="none" stroke="#ff8c00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
- <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 1.5</span></h1>
+ <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 1.6</span></h1>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
 </header>
 <input type="file" id="fi" accept=".eps,application/postscript" hidden>
@@ -143,7 +144,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
    <g fill="#ff8c00"><circle cx="110" cy="56" r="4"/><circle cx="190" cy="120" r="4"/><circle cx="244" cy="236" r="4"/></g>
   </svg>
   <div class="co">พิพัฒนพงศ์การช่าง</div>
-  <h2>แปลงไฟล์ EPS จาก CorelDRAW เป็นไฟล์ตัด .tap</h2>
+  <h2>แอพพลิเคชั่นทำไฟล์ตัดโดยใช้ไฟล์ EPS ด้วยการกำหนดสีเส้น</h2>
   <p>ได้ไฟล์ G-code แบบเดียวกับ Cut2D (End Mill 2.5 / 3 มม., R45) ทุกไฟล์ถูกตรวจทีละเส้นก่อนให้บันทึก ทำงานในเครื่องนี้ ไฟล์ไม่ถูกส่งออกไปไหน</p>
   <button class="big" id="openBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h6l2 2h10v10H3z"/></svg>เลือกไฟล์ EPS</button>
   <div id="eng"><span class="dot"></span><span id="engT">เครื่องคำนวณยังไม่ได้โหลด</span></div>
@@ -151,7 +152,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <div class="sec">
   <h3>สีเส้นในแบบ → คำสั่งตัด</h3>
   <div class="legend">
-   <div class="lg"><i style="background:#57d669"></i><div><b>สีชิ้นงาน (สีไม้)</b><span>เขียวทุกเฉด MDF6 · แดง MDF9 · ส้ม PLY9 · ชมพู/บานเย็น PLY5 · ฟ้า MDF4 · ขอบนอก = ตัดนอก, รู/ช่อง = ตัดใน (ชั้นในสุดก่อน) · รู Ø3 = รูไกด์ · ลึก ความหนา + 0.4</span></div></div>
+   <div class="lg"><i style="background:#57d669"></i><div><b>สีชิ้นงาน (สีไม้)</b><span>เขียวทุกเฉด MDF6 · แดง MDF9 · ส้ม PLY9 · ชมพู/บานเย็น PLY5 · ฟ้า MDF4 · น้ำตาลแดง #663333 กระดาษอัด 2.5 · ขอบนอก = ตัดนอก, รู/ช่อง = ตัดใน (ชั้นในสุดก่อน) · รู Ø3 = รูไกด์ · รู Ø ≤ 2.5 = เจาะ (drill) · ลึก ความหนา + 0.4</span></div></div>
    <div class="lg"><i style="background:#650000"></i><div><b>แดงเข้ม — ตัวอักษร</b><span>ร่องตามเส้น ลึก 0.3 มม.</span></div></div>
    <div class="lg"><i style="background:#ff0000"></i><div><b>แดง — R45</b><span>ไฟล์แยก ดอก 3 มม. ลง 2 ครั้ง ลึก ความหนา − 1.2 · แผ่นที่ชิ้นงานสีแดง (MDF9) ใช้เส้นดำแทน</span></div></div>
    <div class="lg"><i style="background:#ffff00"></i><div><b>เหลือง (ในชิ้นงาน) — ตัดใน + tab</b><span>ช่องที่ต้องเหลือ tab หนา 4 ยาว 5 มม. วางให้อัตโนมัติ</span></div></div>
@@ -164,14 +165,14 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <div class="sec">
   <h3>export จาก CorelDRAW</h3>
   <ol class="how">
-   <li>เลือกแผ่นงานพร้อมกรอบ (หรือเลือกทั้งหน้า — หลายแผ่นแอปแยกให้เอง)</li>
+   <li>เลือกแผ่นงานพร้อมกรอบ (หรือเลือกทั้งหน้า — หลายแผ่นแอพพลิเคชั่นแยกให้เอง)</li>
    <li>File › Export (Ctrl+E) › EPS · ติ๊ก Selected only · Text เป็น <b>Curves</b></li>
    <li>ตั้งชื่อตามป้ายแผ่น เช่น <b>1.2 CF9N MDF6 2.5MM.eps</b> หรือชื่องานเฉยๆ เช่น <b>CF9N.eps</b></li>
    <li>ลากไฟล์มาวางที่นี่ ตรวจภาพทางเดินดอก แล้วกดบันทึก .tap</li>
   </ol>
  </div>
  <div class="updrow"><button id="chkUpd">ตรวจหาอัปเดต</button><span id="updS"></span></div>
- <p class="tip"><span><span class="th">ติดตั้งเป็นแอป ใช้ได้แม้ไม่มีเน็ต</span>
+ <p class="tip"><span><span class="th">ติดตั้งเป็นแอพพลิเคชั่น ใช้ได้แม้ไม่มีเน็ต</span>
   <span>iPhone: Safari › ปุ่มแชร์ › เพิ่มไปยังหน้าจอโฮม</span>
   <span>Android: Chrome › ⋮ › เพิ่มลงในหน้าจอหลัก</span>
   <span>PC: Chrome / Edge › ไอคอนติดตั้งในช่องที่อยู่ (แล้วดับเบิลคลิกไฟล์ .eps เปิดได้เลย)</span></span>
@@ -194,7 +195,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
   <div class="fh"><span class="nm" id="fname"></span><small id="fsize"></small></div>
   <div id="sheets"></div>
   <div class="all" id="allacts"></div>
-  <p class="hint">เส้นสีเทาในภาพคือแบบจาก CorelDRAW · เส้นสีคือทางเดินดอกที่อ่านจากไฟล์ .tap ที่จะบันทึก · ครั้งแรกที่ใช้ไฟล์จากแอปนี้ ให้เดินอากาศ (ยกแกน Z) ดูก่อนตัดจริง</p>
+  <p class="hint">เส้นสีเทาในภาพคือแบบจาก CorelDRAW · เส้นสีคือทางเดินดอกที่อ่านจากไฟล์ .tap ที่จะบันทึก · ครั้งแรกที่ใช้ไฟล์จากแอพพลิเคชั่นนี้ ให้เดินอากาศ (ยกแกน Z) ดูก่อนตัดจริง</p>
  </div>
 </section>
 </main>
@@ -203,10 +204,10 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <div id="upd" hidden role="status"><span id="updT">มีรุ่นใหม่</span><button id="updGo">อัปเดตเลย</button></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 1.5';
+const APP_VER='V 1.6';
 const $=id=>document.getElementById(id);
-const COL={'GUIDE HOLES':'#e8590c','POCKET':'#1098ad','GROOVE':'#9c36b5','KERF':'#8f6838','INSIDE':'#2f9e44','INSIDE TABS':'#f08c00','PURPLE':'#7048e8','OUTSIDE':'#1971c2','R45':'#e03131'};
-const TH={'GUIDE HOLES':'รูไกด์','POCKET':'pocket','GROOVE':'ร่องตัวอักษร','KERF':'ร่องดัดโค้ง','INSIDE':'ตัดใน','INSIDE TABS':'ตัดใน + tab','PURPLE':'ตัดกลาง + tab','OUTSIDE':'ตัดนอก','R45':'R45'};
+const COL={'GUIDE HOLES':'#e8590c','DRILL':'#c2255c','POCKET':'#1098ad','GROOVE':'#9c36b5','KERF':'#8f6838','INSIDE':'#2f9e44','INSIDE TABS':'#f08c00','PURPLE':'#7048e8','OUTSIDE':'#1971c2','R45':'#e03131'};
+const TH={'GUIDE HOLES':'รูไกด์','DRILL':'เจาะรูเล็ก','POCKET':'pocket','GROOVE':'ร่องตัวอักษร','KERF':'ร่องดัดโค้ง','INSIDE':'ตัดใน','INSIDE TABS':'ตัดใน + tab','PURPLE':'ตัดกลาง + tab','OUTSIDE':'ตัดนอก','R45':'R45'};
 const KTH={outside:'ตัดนอก (Outside)',inside:'ตัดใน (Inside)',on:'ตัดกลางเส้น (On)',drill:'เจาะ (Drill)',pocket:'Pocket'};
 const KIND={BODY:['ชิ้นงาน',null],LABEL:['ตัวอักษร','#650000'],R45:['R45','#ff0000'],KERF:['ร่องดัดโค้ง','#8f6838'],POCKET:['pocket','#0000ff'],PURPLE:['ตัดกลาง+tab','#9900cc'],INTABS:['ตัดใน+tab','#ffff00']};
 const WOODS=[['MDF6',6],['MDF4',4],['MDF9',9],['PLY9',9],['PLY5',5],['กระดาษอัด2.5',2.5]];
@@ -242,10 +243,11 @@ async function openFile(f){
   if(!r.ok){busy();showMsg('อ่านไฟล์ไม่ได้: '+r.error);return}
   JOB={name:f.name,size:f.size,info:r.info,multi:r.multi,sheets:r.sheets.map(s=>Object.assign(s,{opts:{},res:null}))};
   show('job');renderJob();
-  for(const s of JOB.sheets){if(!s.empty)await makeSheet(s)}
+  for(const s of JOB.sheets){s.answers={};if(!s.empty&&ready(s))await makeSheet(s)}
   busy();
  }catch(e){busy();showMsg('ทำไฟล์ไม่ได้: '+e.message)}}
-async function makeSheet(s){const job=JOB;s.res=null;s.running=true;renderJob();
+function ready(s){return !!(s.opts.wood||s.wood)&&(s.ask||[]).every(q=>s.answers&&s.answers[q.id])}
+async function makeSheet(s){if(!ready(s)){renderJob();return}const job=JOB;s.opts.answers=s.answers;s.res=null;s.running=true;renderJob();
  const n=job.sheets.filter(x=>!x.empty).length;
  busy(n>1?`กำลังคำนวณแผ่น ${s.index} จาก ${job.sheets.length}`:'กำลังคำนวณทางเดินดอก','สร้างทางเดินดอก แล้วอ่านไฟล์ .tap กลับมาตรวจทุกเส้น');
  try{const r=await call({t:'make',index:s.index,opts:s.opts});if(JOB!==job)return;s.running=false;
@@ -268,6 +270,8 @@ function renderJob(){if(!JOB)return;$('fname').textContent=JOB.name;$('fsize').t
   <label>ดอกตัด<select data-s="${s.index}" data-k="bit">${['2.5MM','3MM'].map(b=>`<option${b===bit?' selected':''}>${b}</option>`).join('')}</select></label></div>
   <div class="kc">${kc}</div>`;
   const notes=(r?r.notes:s.notes)||[];if(notes.length)h+=`<div class="note">${notes.map(esc).join('<br>')}</div>`;
+  (s.ask||[]).forEach(q=>{const a=s.answers&&s.answers[q.id];h+=`<div class="ask"><b>❓ ${esc(q.text)}</b><div class="opts">${q.options.map(o=>`<button class="btn${a===o.v?' cur':''}" data-ask="${s.index}|${esc(q.id)}|${o.v}">${esc(o.t)}</button>`).join('')}</div></div>`});
+  if(!(s.opts.wood||s.wood))h+=`<div class="ask"><b>❓ แผ่นนี้สีชิ้นงาน ${esc(s.body)} แอพพลิเคชั่นไม่รู้ว่าเป็นไม้อะไร — เลือกชนิดไม้ด้านบน</b></div>`;
   if(s.error)h+=`<div class="file"><div class="row"><span class="st bad">!</span><span class="nm">${esc(s.error)}</span></div></div>`;
   if(s.running)h+=`<div class="file"><div class="row"><span class="st run"></span><span class="nm">กำลังคำนวณ…</span></div></div>`;
   if(r)r.files.forEach((f,i)=>{const cur=CUR&&CUR.si===s.index&&CUR.fi===i;
@@ -285,6 +289,7 @@ function renderJob(){if(!JOB)return;$('fname').textContent=JOB.name;$('fsize').t
  document.querySelectorAll('#sheets select').forEach(el=>el.onchange=()=>{const s=JOB.sheets[el.dataset.s-1];if(!el.value)return;s.opts[el.dataset.k]=el.value;
   if(el.dataset.k==='wood'){const t=WOODS.find(w=>w[0]===el.value)[1];s.opts.thick=t;if(!s.optsBitSet)s.opts.bit=t>=8.5?'3MM':'2.5MM'}else s.optsBitSet=true;
   if(CUR&&CUR.si===s.index)CUR=null;makeSheet(s)});
+ document.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{const[si,id,v]=b.dataset.ask.split('|');const s=JOB.sheets[si-1];s.answers=s.answers||{};s.answers[id]=v;if(CUR&&CUR.si===s.index)CUR=null;if(ready(s))makeSheet(s);else renderJob()});
  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.view.split(',').map(Number);selectFile(a,c);renderJob()});
  document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.save.split(',').map(Number);const f=JOB.sheets[a-1].res.files[c];if(f.ok)download(new Blob([f.tap],{type:'text/plain'}),f.name)});
  if($('saveZip'))$('saveZip').onclick=()=>{const z=zip(allFiles().map(x=>[x.f.name,new TextEncoder().encode(x.f.tap)]));download(new Blob([z],{type:'application/zip'}),JOB.info.base+' TAP.zip')};

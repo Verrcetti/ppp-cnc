@@ -67,7 +67,11 @@ def preview_data(items, TP, meta, moves, tool, W, H, thick, frames=None):
 
 SAFE_Z = 6.0
 
-def run_sheet(sh, info, multi, wood=None, bit=None, thick=None):
+def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None):
+    answers = answers or {}
+    skip = {q['color'] for q in sh.get('ask', []) if answers.get(q['id'], 'cut') == 'skip'}
+    if skip:
+        sh = dict(sh, items=[it for it in sh['items'] if not (it['kind'] == 'BODY' and it['rgb'] in skip)])
     w = wood or (None if multi else info['wood']) or sh['wood']
     if w is None: raise ValueError(f'แผ่น {sh["index"]}: ไม่รู้ชนิดไม้ (สีชิ้นงาน {sh["body_rgb"]}) — เลือกชนิดไม้เอง')
     t = float(thick) if thick else WOODS.get(w, sh['thick'])
@@ -113,7 +117,7 @@ def run(data, fname, opts=None):
         if sh.get('empty'):
             out.append(dict(index=sh['index'], W=sh['W'], H=sh['H'], empty=True, notes=sh['notes'], files=[])); continue
         o = opts.get(str(sh['index'])) or opts.get(sh['index']) or {}
-        out.append(run_sheet(sh, info, multi, o.get('wood'), o.get('bit'), o.get('thick')))
+        out.append(run_sheet(sh, info, multi, o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers')))
     return dict(info=info, multi=multi, sheets=out)
 
 _STATE = {}
@@ -130,7 +134,7 @@ def open_eps(data, fname):
             t = WOODS.get(w, sh['thick']) if w else None
             out.append(dict(index=sh['index'], W=sh['W'], H=sh['H'], nframes=sh['nframes'], empty=sh.get('empty', False),
                             wood=w, thick=t, bit=bit_for(t) if t else None, body=sh['body_rgb'], kinds=sh['kinds'],
-                            notes=sh['notes']))
+                            notes=sh['notes'], ask=sh.get('ask', [])))
         return json.dumps(dict(ok=True, info=info, multi=len(S) > 1, sheets=out), ensure_ascii=False)
     except ValueError as e:
         return json.dumps(dict(ok=False, error=str(e)), ensure_ascii=False)
@@ -140,7 +144,7 @@ def make(index, opts_json='{}'):
     try:
         o = json.loads(opts_json or '{}')
         sh = _STATE['sheets'][int(index) - 1]
-        r = run_sheet(sh, _STATE['info'], _STATE['multi'], o.get('wood'), o.get('bit'), o.get('thick'))
+        r = run_sheet(sh, _STATE['info'], _STATE['multi'], o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers'))
         return json.dumps(dict(ok=True, **r), ensure_ascii=False, separators=(',', ':'))
     except ValueError as e:
         return json.dumps(dict(ok=False, error=str(e)), ensure_ascii=False)

@@ -133,8 +133,9 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
         allp = np.array([[c[0][1], c[0][2]]] + [[m[4], m[5]] for m in c])
         if np.allclose(allp, allp[0]):                       # drill
             kinds['drill'] += 1
-            hit = [i for i, cc in enumerate(circ) if cc is not None and np.linalg.norm(cc[0] - allp[0]) < 0.01 and abs(cc[1] - 1.5) < 0.1]
-            if not hit: E_(f'เจาะที่ {allp[0]} ไม่ตรงศูนย์รูไกด์ Ø3')
+            hit = [i for i, cc in enumerate(circ) if cc is not None and np.linalg.norm(cc[0] - allp[0]) < 0.01 and
+                   ((abs(cc[1] - 1.5) < 0.1 and abs(tool_dia - 3.0) < 1e-6) or cc[1] <= 1.26)]
+            if not hit: E_(f'เจาะที่ {allp[0]} ไม่ตรงศูนย์รูไกด์ Ø3 หรือรู Ø ≤ 2.5')
             if abs(zmin + cut) > 1e-6: E_(f'ความลึกเจาะ {zmin}')
             for i in hit: done[i] = ci
             continue
@@ -168,6 +169,7 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
         P = np.array([[c[0][1], c[0][2]]] + [[m[4], m[5]] for m in c if m[6] == zmin])
         mid = Point(P[len(P) // 2])
         cand = tree.query(mid.buffer(r + 0.05))
+        cand = [j for j in cand if not (circ[j] is not None and circ[j][1] <= 1.26)]   # drilled holes are not followed
         best = min(cand, key=lambda j: lstr[j].distance(mid)) if len(cand) else None
         if best is None: E_(f'ทางเดินที่ {ci} ไม่ตรงกับเส้นชิ้นงานใด'); continue
         ds = shapely.distance(shapely.points(allp), lstr[best])
@@ -175,6 +177,7 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
             E_(f'ทางเดินที่ {ci}: ห่างเส้น {ds.min():.3f}..{ds.max():.3f} มม. (ควร = {r})')
         cl = LineString(allp)
         for j in tree.query(cl.buffer(r)):
+            if circ[j] is not None and circ[j][1] <= 1.26: continue      # small holes are drilled through anyway
             dj = cl.distance(lstr[j])
             if dj < r - 0.01:
                 q = shapely.ops.nearest_points(cl, lstr[j])[1]

@@ -1,5 +1,5 @@
 {
- "name": "PPP.CNC — EPS เป็นไฟล์ตัด .tap",
+ "name": "PPP.CNC — ทำไฟล์ตัดจาก EPS ด้วยการกำหนดสีเส้น",
  "short_name": "PPP.CNC",
  "id": "/ppp-cnc/",
  "start_url": "./",

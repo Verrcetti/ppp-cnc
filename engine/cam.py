@@ -136,11 +136,13 @@ def classify(items):
             if q.area > pg.area and q.contains(pg.representative_point()) and q.buffer(1e-6).contains(rp):
                 cnt += 1
         level.append(cnt)
-    feats = {'GUIDE HOLES': [], 'INSIDE': [], 'OUTSIDE': []}
+    feats = {'GUIDE HOLES': [], 'DRILL': [], 'INSIDE': [], 'OUTSIDE': []}
     for it, lv, pg in zip(loops, level, polys):
         c = it.get('circle')
         f = dict(pts=it['pts'], level=lv, poly=pg, circle=c, part=it.get('part'))
-        if c is not None and 1.4 <= c[2] <= 1.6:          # Ø3 circle = guide hole, whatever it sits in
+        if c is not None and 0.4 <= c[2] <= SMALL_R:               # Ø ≤ 2.5: drill at the centre (user rule 11/12/2569)
+            feats['DRILL'].append(f)
+        elif c is not None and 1.4 <= c[2] <= 1.6:          # Ø3 circle = guide hole, whatever it sits in
             feats['GUIDE HOLES'].append(f)
         elif lv % 2 == 1 or (c is not None and c[2] < 1.4):     # tiny circles are holes, never parts
             if lv % 2 == 0: f = dict(f, level=lv + 1)
@@ -210,6 +212,7 @@ def order_greedy(paths, pos):
         out.append(p); pos = p['pts'][-1]
     return out, pos
 
+SMALL_R = 1.26              # circles Ø ≤ 2.5 mm are drilled, whatever the bit
 POCKET_DEPTH = 1.3          # blue lines (user rule CF9N 1/12)
 POCKET_STEP = 0.5           # stepover 20 % of 2.5 mm (Cut2D job CF9N: rings every ~0.48 mm)
 TAB_THICK = 4.0             # tabs 4 mm thick, ~5 mm long (coreldraw-to-cut2d skill)
@@ -358,7 +361,12 @@ def build_job(feats, job, thick, tabs=None):
                 paths += [dict(pts=q, closed=True, src=f) for q in rings]
             paths, pos = order_greedy(paths, pos)
             TP.append(dict(name='GUIDE HOLES', kind='inside', depth=cut, levels=depth_levels(cut, tool['pass_depth']), paths=paths))
-    # 2 pocket (not implemented – stop if present)
+    # 1b small holes Ø ≤ 2.5: drill
+    if feats['DRILL']:
+        paths = [dict(pts=np.array([[f['circle'][0], f['circle'][1]]]), closed=False, src=f) for f in feats['DRILL']]
+        paths, pos = order_greedy(paths, pos)
+        TP.append(dict(name='DRILL', kind='drill', depth=cut, levels=[-cut], paths=paths))
+    # 2 pocket
     if feats['POCKET']:
         paths = pocket_paths(feats['POCKET'], r, warn)
         paths, pos = order_greedy(paths, pos)

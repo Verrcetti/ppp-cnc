@@ -151,6 +151,7 @@ def guess_wood(rgb):
     if r > 0.85 and 0.3 <= g <= 0.75 and b < 0.25: return ('PLY9', 9.0)      # orange
     if r > 0.75 and g > 0.75 and b < 0.35: return ('กระดาษอัด2.5', 2.5)       # yellow (only when it is the sheet colour)
     if b > r + 0.2 and b >= g: return ('MDF4', 4.0)                           # blue-ish body (not pure blue = pocket)
+    if 0.3 < r < 0.6 and 0.12 < g < 0.35 and abs(g - b) < 0.08 and r > g + 0.1: return ('กระดาษอัด2.5', 2.5)  # #663333
     return (None, None)
 
 def is_red(rgb): return rgb is not None and rgb[0] > 0.75 and rgb[1] < 0.35 and rgb[2] < 0.35
@@ -265,12 +266,25 @@ def _sheet(subs, lo, hi):
             c = circle_of(mm)
             if c: it['circle'] = c
         items.append(it); kinds[kind] = kinds.get(kind, 0) + 1
+    ask = []
     if other_closed:
         def wn(k):
             w = guess_wood(tuple(int(k[i:i + 2], 16) / 255 for i in (1, 3, 5)))[0]
-            return f' ({w.replace("กระดาษอัด2.5", "กระดาษอัด 2.5")})' if w else ''
-        notes.append('มีชิ้นงานสีอื่นในแผ่น: ' + ', '.join(f'{k}{wn(k)}×{v}' for k, v in other_closed.items()) +
-                     f' — ตัดรวมกับชิ้นงานสี {hexrgb(body)} ด้วย ตรวจว่าวางถูกแผ่นไม้')
+            return w.replace("กระดาษอัด2.5", "กระดาษอัด 2.5") if w else None
+        bw = (wood or '').replace("กระดาษอัด2.5", "กระดาษอัด 2.5")
+        for k, v in other_closed.items():
+            mine = [it for it in items if it['kind'] == 'BODY' and it['rgb'] == k]
+            holes = [it for it in mine if it['circle'] and it['circle'][2] <= 1.6]
+            parts = len(mine) - len(holes)
+            w = wn(k)
+            if parts == 0 or (w is not None and w == bw):
+                notes.append(f'เส้นปิดสี {k}' + (f' ({w})' if w else '') + f' {v} เส้น ไม้ชนิดเดียวกับแผ่น — ตัดรวมกับแผ่นนี้')
+                continue
+            ask.append(dict(id='color:' + k, color=k,
+                            text=f'พบเส้นปิดสี {k}' + (f' ({w})' if w else '') + f' {parts} ชิ้น' +
+                                 (f' + รูเล็ก {len(holes)} รู' if holes else '') + f' ในแผ่นสี {hexrgb(body)}' + (f' ({bw})' if bw else '') +
+                                 ' — จะให้ทำอย่างไร?',
+                            options=[dict(v='cut', t='ตัดรวมเป็นชิ้นงานของแผ่นนี้'), dict(v='skip', t='ไม่ตัด (ทำแยกแผ่น)')]))
     if kinds.get('OTHER'):
         notes.append(f'มีเส้นเปิดสีอื่น {kinds["OTHER"]} เส้น (ไม่รู้ว่าเป็นคำสั่งอะไร ไม่ตัด)')
     if red_body and kinds.get('R45'):
@@ -288,7 +302,7 @@ def _sheet(subs, lo, hi):
         notes.append(f'มีเส้นสีดำ {kinds["BLACK"]} เส้นในกรอบ เช่น ลูกศร (ไม่ตัด)')
     items = [it for it in items if it['kind'] not in ('BLACK', 'OTHER')]
     return dict(items=items, W=round(W, 3), H=round(H, 3), body_rgb=hexrgb(body), wood=wood, thick=thick,
-                notes=notes, kinds=kinds, empty=False)
+                notes=notes, kinds=kinds, empty=False, ask=ask)
 
 def sheet_items(data: bytes):
     """single-sheet convenience (first sheet)"""
