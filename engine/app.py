@@ -69,9 +69,16 @@ SAFE_Z = 6.0
 
 def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None):
     answers = answers or {}
-    skip = {q['color'] for q in sh.get('ask', []) if answers.get(q['id'], 'cut') == 'skip'}
-    if skip:
-        sh = dict(sh, items=[it for it in sh['items'] if not (it['kind'] == 'BODY' and it['rgb'] in skip)])
+    how = {q['color']: answers.get(q['id'], 'cut') for q in sh.get('ask', [])}
+    if any(v != 'cut' for v in how.values()):
+        items = []
+        for it in sh['items']:
+            v = how.get(it['rgb']) if it['kind'] == 'BODY' else None
+            if v == 'skip': continue
+            if v == 'intabs': it = dict(it, kind='INTABS')
+            elif v == 'purple': it = dict(it, kind='PURPLE')
+            items.append(it)
+        sh = dict(sh, items=items)
     w = wood or (None if multi else info['wood']) or sh['wood']
     if w is None: raise ValueError(f'แผ่น {sh["index"]}: ไม่รู้ชนิดไม้ (สีชิ้นงาน {sh["body_rgb"]}) — เลือกชนิดไม้เอง')
     t = float(thick) if thick else WOODS.get(w, sh['thick'])

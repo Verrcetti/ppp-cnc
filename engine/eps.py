@@ -284,7 +284,10 @@ def _sheet(subs, lo, hi):
                             text=f'พบเส้นปิดสี {k}' + (f' ({w})' if w else '') + f' {parts} ชิ้น' +
                                  (f' + รูเล็ก {len(holes)} รู' if holes else '') + f' ในแผ่นสี {hexrgb(body)}' + (f' ({bw})' if bw else '') +
                                  ' — จะให้ทำอย่างไร?',
-                            options=[dict(v='cut', t='ตัดรวมเป็นชิ้นงานของแผ่นนี้'), dict(v='skip', t='ไม่ตัด (ทำแยกแผ่น)')]))
+                            options=[dict(v='cut', t='ตัดเป็นชิ้นงาน (นอก/ใน อัตโนมัติ)'),
+                                     dict(v='intabs', t='ตัดใน + tab (เหมือนเส้นเหลือง)'),
+                                     dict(v='purple', t='ตัดกลางเส้น + tab (เหมือนเส้นม่วง)'),
+                                     dict(v='skip', t='ไม่ตัด (ทำแยกแผ่น)')]))
     if kinds.get('OTHER'):
         notes.append(f'มีเส้นเปิดสีอื่น {kinds["OTHER"]} เส้น (ไม่รู้ว่าเป็นคำสั่งอะไร ไม่ตัด)')
     if red_body and kinds.get('R45'):
