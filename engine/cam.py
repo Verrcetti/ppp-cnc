@@ -140,7 +140,7 @@ def classify(items):
     for it, lv, pg in zip(loops, level, polys):
         c = it.get('circle')
         f = dict(pts=it['pts'], level=lv, poly=pg, circle=c, part=it.get('part'))
-        if lv % 2 == 1 and c is not None and 1.4 <= c[2] <= 1.6:
+        if c is not None and 1.4 <= c[2] <= 1.6:          # Ø3 circle = guide hole, whatever it sits in
             feats['GUIDE HOLES'].append(f)
         elif lv % 2 == 1:
             feats['INSIDE'].append(f)
@@ -298,6 +298,20 @@ def place_tabs(pts, closed, r):
     chosen = [c for c in chosen if span < c < L - span]
     return sorted((round(c - span / 2, 4), round(c + span / 2, 4)) for c in chosen)
 
+def _purple(feats, TP, tool, r, cut, pos, warn):
+    paths = []
+    for f in feats['PURPLE']:
+        pts = f['pts']
+        if f['closed'] and signed_area(pts) > 0: pts = pts[::-1]          # Cut2D: closed On = CW
+        paths.append(dict(pts=pts, closed=f['closed'], src=f))
+    paths, pos = order_greedy(paths, pos)
+    for p in paths:
+        p['tabs'] = place_tabs(p['pts'], p['closed'], r)
+        if len(p['tabs']) < 2: warn.append(f'เส้นม่วงวาง tab ได้ {len(p["tabs"])} จุด ใกล้ {np.round(p["pts"][0],1).tolist()}')
+    TP.append(dict(name='PURPLE', kind='on', depth=cut, levels=depth_levels(cut, tool['pass_depth']), paths=paths,
+                   tab_z=round(-cut + TAB_THICK, 3)))
+    return pos
+
 def build_job(feats, job, thick, tabs=None):
     """job: '2.5MM' | '3MM' | 'R45'. returns list of toolpaths (name, tool, kind, depth, levels, paths)"""
     tool = TOOLS[job]; r = tool['dia'] / 2
@@ -341,41 +355,29 @@ def build_job(feats, job, thick, tabs=None):
         paths = [dict(pts=f['pts'], closed=f['closed'], src=f) for f in feats['KERF']]
         paths, pos = order_greedy(paths, pos)
         TP.append(dict(name='KERF', kind='on', depth=d, levels=depth_levels(d, tool['pass_depth']), paths=paths))
-    # 5 inside, deepest nesting level first
-    ins = feats['INSIDE']
-    for lv in sorted({f['level'] for f in ins}, reverse=True):
-        paths = []
-        for f in [f for f in ins if f['level'] == lv]:
-            rings = offset_loop(f['pts'], r, 'in')
-            if not rings: warn.append(f'รูเล็กกว่าดอก ไม่ได้ตัด ที่ X{f["pts"][:,0].mean():.1f} Y{f["pts"][:,1].mean():.1f}')
-            paths += [dict(pts=q, closed=True, src=f) for q in rings]
-        paths, pos = order_greedy(paths, pos)
-        TP.append(dict(name='INSIDE' if lv == 1 else f'INSIDE L{lv}', kind='inside', depth=cut,
-                       levels=depth_levels(cut, tool['pass_depth']), paths=paths))
-    # 6 purple On + tabs (not implemented – stop if present)
-    if feats['PURPLE']:
-        paths = []
-        for f in feats['PURPLE']:
-            pts = f['pts']
-            if f['closed'] and signed_area(pts) > 0: pts = pts[::-1]          # Cut2D: closed On = CW
-            p = dict(pts=pts, closed=f['closed'], src=f)
-            p['tabs'] = place_tabs(pts, f['closed'], r)
-            if len(p['tabs']) < 2: warn.append(f'เส้นม่วงวาง tab ได้ {len(p["tabs"])} จุด ใกล้ {np.round(pts[0],1).tolist()}')
-            paths.append(p)
-        paths, pos = order_greedy(paths, pos)
-        for p in paths: p['tabs'] = place_tabs(p['pts'], p['closed'], r)   # re-place after start rotation
-        TP.append(dict(name='PURPLE', kind='on', depth=cut, levels=depth_levels(cut, tool['pass_depth']), paths=paths,
-                       tab_z=round(-cut + TAB_THICK, 3)))
-    # 7 outside, deepest first
-    outs = feats['OUTSIDE']
-    for lv in sorted({f['level'] for f in outs}, reverse=True):
-        paths = []
-        for f in [f for f in outs if f['level'] == lv]:
-            rings = offset_loop(f['pts'], r, 'out')
-            paths += [dict(pts=q, closed=True, src=f) for q in rings]
-        paths, pos = order_greedy(paths, pos)
-        TP.append(dict(name='OUTSIDE' if lv == 0 else f'OUTSIDE L{lv}', kind='outside', depth=cut,
-                       levels=depth_levels(cut, tool['pass_depth']), paths=paths))
+    # 5-7 through cuts from the deepest nesting level out: a part sitting in a cut-out (level 2) is cut
+    #     before the cut-out around it (level 1), which is cut before its own part edge (level 0).
+    ins, outs = feats['INSIDE'], feats['OUTSIDE']
+    levels = sorted({f['level'] for f in ins} | {f['level'] for f in outs}, reverse=True)
+    for lv in levels:
+        for side in ('in', 'out'):
+            src = [f for f in (ins if side == 'in' else outs) if f['level'] == lv]
+            if not src: continue
+            if side == 'out' and lv == min(levels) and feats['PURPLE']:
+                pos = _purple(feats, TP, tool, r, cut, pos, warn)
+            paths = []
+            for f in src:
+                rings = offset_loop(f['pts'], r, side)
+                if side == 'in' and not rings:
+                    warn.append(f'รูเล็กกว่าดอก ไม่ได้ตัด ที่ X{f["pts"][:,0].mean():.1f} Y{f["pts"][:,1].mean():.1f}')
+                paths += [dict(pts=q, closed=True, src=f) for q in rings]
+            paths, pos = order_greedy(paths, pos)
+            base = 'INSIDE' if side == 'in' else 'OUTSIDE'
+            first = 1 if side == 'in' else 0
+            TP.append(dict(name=base if lv == first else f'{base} L{lv}', kind='inside' if side == 'in' else 'outside',
+                           depth=cut, levels=depth_levels(cut, tool['pass_depth']), paths=paths))
+    if feats['PURPLE'] and not any(t['name'] == 'PURPLE' for t in TP):
+        pos = _purple(feats, TP, tool, r, cut, pos, warn)
     return TP, warn, tool
 
 # ---------------------------------------------------------------- writer (Cut2D 'G Code (mm)' format)

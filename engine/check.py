@@ -164,7 +164,7 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
             dj = cl.distance(lstr[j])
             if dj < r - 0.01: E_(f'ทางเดินที่ {ci}: ดอกกินเส้นชิ้นงานอื่น (ห่าง {dj:.3f} มม.)')
         inside = polys[best].contains(Point(P[0]))
-        want_inside = level[best] % 2 == 1
+        want_inside = level[best] % 2 == 1 or (circ[best] is not None and abs(circ[best][1] - 1.5) < 0.1)
         if inside != want_inside: E_(f'ทางเดินที่ {ci}: ตัดผิดฝั่ง (ชั้น {level[best]})')
         a = 0.5 * np.sum(P[:-1, 0] * P[1:, 1] - P[1:, 0] * P[:-1, 1])
         if (want_inside and a < 0) or (not want_inside and a > 0): E_(f'ทางเดินที่ {ci}: ทิศไม่ใช่ climb (นอกตามเข็ม/ในทวนเข็ม)')
