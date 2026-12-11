@@ -54,6 +54,7 @@ main{position:fixed;inset:calc(var(--bh) + env(safe-area-inset-top)) 0 0 0}
 .legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
 .lg{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
 .lg i{flex:none;width:22px;height:6px;border-radius:3px;margin-top:9px}
+.lg.wide{grid-column:1/-1}.woods{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px;margin:8px 0 6px}.lg .woods span{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:14px}.lg .woods i{display:inline-block;flex:none;width:18px;height:18px;border-radius:5px;margin:0;border:1px solid rgba(127,127,127,.4)}
 .lg b{font-weight:600}.lg span{display:block;color:var(--mute);font-size:13px}
 ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin:3px 0}
 .updrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px max(18px,5vw) 0}
@@ -127,7 +128,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="7" width="20" height="18" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.6" opacity=".55"/><path d="M11 21V11h6a3 3 0 0 1 0 6h-6" fill="none" stroke="#ff8c00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
- <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 1.9</span></h1>
+ <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 2.0</span></h1>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
 </header>
@@ -156,9 +157,18 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <div class="sec">
   <h3>สีเส้นในแบบ → คำสั่งตัด</h3>
   <div class="legend">
-   <div class="lg"><i style="background:#57d669"></i><div><b>สีชิ้นงาน (สีไม้)</b><span>เขียวทุกเฉด MDF6 · แดง MDF9 · ส้ม PLY9 · ชมพู/บานเย็น PLY5 · ฟ้า MDF4 · น้ำตาลแดง #663333 กระดาษอัด 2.5 · ขอบนอก = ตัดนอก, รู/ช่อง = ตัดใน (ชั้นในสุดก่อน) · รู Ø3 = รูไกด์ · รู Ø ≤ 2.5 = เจาะ (drill) · ลึก ความหนา + 0.4</span></div></div>
+   <div class="lg wide"><div><b>สีชิ้นงาน → ชนิดไม้</b>
+    <div class="woods">
+     <span><i style="background:#57d669"></i>เขียว (ทุกเฉด) · MDF6</span>
+     <span><i style="background:#ff2b2b"></i>แดง · MDF9</span>
+     <span><i style="background:#ff8c00"></i>ส้ม · PLY9</span>
+     <span><i style="background:#ff00ff"></i>ชมพูบานเย็น · PLY5</span>
+     <span><i style="background:#0a7db5"></i>ฟ้า · MDF4</span>
+     <span><i style="background:#663333"></i>น้ำตาลแดง · กระดาษอัด 2.5</span>
+    </div>
+    <span>1 แผ่น = 1 สีไม้ · ขอบนอก = ตัดนอก · รู/ช่อง = ตัดใน (ชั้นในสุดก่อน) · รู Ø3 = รูไกด์ · รู Ø ≤ 2.5 = เจาะ (drill) · ลึก ความหนา + 0.4</span></div></div>
    <div class="lg"><i style="background:#650000"></i><div><b>แดงเข้ม — ตัวอักษร</b><span>ร่องตามเส้น ลึก 0.3 มม.</span></div></div>
-   <div class="lg"><i style="background:#ff0000"></i><div><b>แดง — R45</b><span>ไฟล์แยก ดอก 3 มม. ลงทีเดียว ลึก ความหนา − 1.2<br><b>ถ้าชิ้นงานเป็นสีแดง (MDF9)</b> ให้วาด Chamfer เป็น<b>เส้นสีดำ</b>แทน — เส้นดำที่วิ่งทับขอบชิ้นงานพอดี (เส้นเปิด หรือวนรอบชิ้นก็ได้) คือ Chamfer · เส้นดำที่ไม่ได้อยู่บนขอบ เช่น ลูกศร ไม่ตัด</span></div></div>
+   <div class="lg"><i style="background:#ff0000"></i><div><b>แดง — R45</b><span>ไฟล์แยก ดอก 3 มม. ลงทีเดียว ลึก ความหนา − 1.2<br><b>ถ้าชิ้นงานเป็นสีแดง (MDF9)</b> ให้ใช้<b>เส้นสีดำ</b>แทน — เส้นดำแบบเปิด (open loop) ที่ทับขอบนอกของชิ้นงานพอดี คือ Chamfer · เส้นดำที่ไม่ได้อยู่บนขอบ เช่น ลูกศร ไม่ตัด</span></div></div>
    <div class="lg"><i style="background:#ffff00"></i><div><b>เหลือง (ในชิ้นงาน) — ตัดใน + tab</b><span>ช่องที่ต้องเหลือ tab หนา 4 ยาว 5 มม. วางให้อัตโนมัติ</span></div></div>
    <div class="lg"><i style="background:#8f6838"></i><div><b>น้ำตาล — ร่องดัดโค้ง</b><span>ตามเส้น ลึก ความหนา − 2</span></div></div>
    <div class="lg"><i style="background:#0000ff"></i><div><b>น้ำเงิน — pocket</b><span>กัดเป็นแอ่ง ลึก 1.3 มม.</span></div></div>
@@ -210,7 +220,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <p class="dln2"><b>เปิดโฟลเดอร์ที่เก็บไฟล์:</b> แอพพลิเคชั่นบนเว็บเปิดหน้าต่างโฟลเดอร์ของ Windows เองไม่ได้ (เบราว์เซอร์ไม่อนุญาต) ให้กด <b>Ctrl + J</b> หรือกดไอคอนดาวน์โหลดของ Chrome / Edge ที่มุมบนขวาของหน้าต่าง แล้วกดรูปโฟลเดอร์ข้างชื่อไฟล์ ("แสดงในโฟลเดอร์")<br>ถ้าอยากให้ไฟล์ไปอยู่โฟลเดอร์งานเลย ใช้ปุ่ม <b>บันทึกเป็น…</b> หรือ <b>บันทึกลงโฟลเดอร์…</b> — ครั้งต่อไปจะเปิดที่โฟลเดอร์เดิมให้</p></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 1.9';
+const APP_VER='V 2.0';
 const $=id=>document.getElementById(id);
 const COL={'GUIDE HOLES':'#e8590c','DRILL':'#c2255c','POCKET':'#1098ad','GROOVE':'#9c36b5','KERF':'#8f6838','INSIDE':'#2f9e44','INSIDE TABS':'#f08c00','PURPLE':'#7048e8','OUTSIDE':'#1971c2','R45':'#e03131'};
 const TH={'GUIDE HOLES':'รูไกด์','DRILL':'เจาะรูเล็ก','POCKET':'pocket','GROOVE':'ร่องตัวอักษร','KERF':'ร่องดัดโค้ง','INSIDE':'ตัดใน','INSIDE TABS':'ตัดใน + tab','PURPLE':'ตัดกลาง + tab','OUTSIDE':'ตัดนอก','R45':'R45'};
