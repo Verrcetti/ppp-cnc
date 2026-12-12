@@ -150,7 +150,10 @@ def open_eps(data, fname):
             t = WOODS.get(w, sh['thick']) if w else None
             out.append(dict(index=sh['index'], W=sh['W'], H=sh['H'], nframes=sh['nframes'], empty=sh.get('empty', False),
                             wood=w, thick=t, bit=bit_for(t) if t else None, body=sh['body_rgb'], kinds=sh['kinds'],
-                            notes=sh['notes'], ask=sh.get('ask', [])))
+                            notes=sh['notes'], ask=sh.get('ask', []),
+                            pv=(dict(W=sh['W'], H=sh['H'], frames=sh.get('frames'), tps=[],
+                                     draw=[dict(k=it['kind'], c=1 if it['closed'] else 0, r=it.get('rgb'), p=np.round(_thin(it['pts']), 2).ravel().tolist())
+                                           for it in sh['items']]) if sh.get('ask') else None)))
         return json.dumps(dict(ok=True, info=info, multi=len(S) > 1, sheets=out), ensure_ascii=False)
     except ValueError as e:
         return json.dumps(dict(ok=False, error=str(e)), ensure_ascii=False)

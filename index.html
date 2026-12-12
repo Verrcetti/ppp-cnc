@@ -134,7 +134,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="7" width="20" height="18" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.6" opacity=".55"/><path d="M11 21V11h6a3 3 0 0 1 0 6h-6" fill="none" stroke="#ff8c00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
- <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 2.4</span></h1>
+ <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 2.5</span></h1>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
 </header>
@@ -231,7 +231,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <p class="dln2"><b>ปุ่ม 📂 เปิดโฟลเดอร์</b> (เฉพาะคอม Windows): เปิดโฟลเดอร์ดาวน์โหลดแล้วเลือกไฟล์นั้นให้ · ต้องติดตั้งตัวช่วยครั้งแรกครั้งเดียว: <a href="tools/PPP-open-folder-setup.cmd" download>ดาวน์โหลดตัวติดตั้ง</a> แล้วดับเบิลคลิก (ถ้า Windows เตือน กด "ข้อมูลเพิ่มเติม" › "เรียกใช้ต่อไป") · ครั้งแรกที่กดปุ่ม เบราว์เซอร์จะถามว่าเปิด pppfolder ไหม ให้ติ๊ก "อนุญาตเสมอ"<br>ไฟล์ที่ใช้ <b>บันทึกเป็น…</b> อยู่ในโฟลเดอร์ที่เลือกเองตอนบันทึก · หรือกด <b>Ctrl + J</b> ในเบราว์เซอร์แล้วกดรูปโฟลเดอร์ข้างชื่อไฟล์</p></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 2.4';
+const APP_VER='V 2.5';
 const $=id=>document.getElementById(id);
 const COL={'GUIDE HOLES':'#e8590c','DRILL':'#c2255c','POCKET':'#1098ad','GROOVE':'#9c36b5','KERF':'#8f6838','INSIDE':'#2f9e44','INSIDE TABS':'#f08c00','PURPLE':'#7048e8','OUTSIDE':'#1971c2','R45':'#e03131'};
 const TH={'GUIDE HOLES':'รูไกด์','DRILL':'เจาะรูเล็ก','POCKET':'pocket','GROOVE':'ร่องตัวอักษร','KERF':'ร่องดัดโค้ง','INSIDE':'ตัดใน','INSIDE TABS':'ตัดใน + tab','PURPLE':'ตัดกลาง + tab','OUTSIDE':'ตัดนอก','R45':'R45'};
@@ -298,7 +298,7 @@ function renderJob(){if(!JOB)return;$('fname').textContent=JOB.name;$('fsize').t
   <label>ดอกตัด<select data-s="${s.index}" data-k="bit">${['2.5MM','3MM'].map(b=>`<option${b===bit?' selected':''}>${b}</option>`).join('')}</select></label></div>
   <div class="kc">${kc}</div>`;
   const notes=(r?r.notes:s.notes)||[];if(notes.length)h+=`<div class="note">${notes.map(esc).join('<br>')}</div>`;
-  (s.ask||[]).forEach(q=>{const a=s.answers&&s.answers[q.id];h+=`<div class="ask"><b>❓ ${esc(q.text)}</b><div class="opts">${q.options.map(o=>`<button class="btn${a===o.v?' cur':''}" data-ask="${s.index}|${esc(q.id)}|${o.v}">${esc(o.t)}</button>`).join('')}</div></div>`});
+  (s.ask||[]).forEach(q=>{const a=s.answers&&s.answers[q.id];h+=`<div class="ask"><b>❓ ${esc(q.text)}</b><div class="opts"><button class="btn look${ASK&&ASK.si===s.index&&ASK.color===q.color?' cur':''}" data-look="${s.index}|${esc(q.color)}">👁 ดูว่าเป็นเส้นไหน</button>${q.options.map(o=>`<button class="btn${a===o.v?' cur':''}" data-ask="${s.index}|${esc(q.id)}|${o.v}">${esc(o.t)}</button>`).join('')}</div></div>`});
   if(!(s.opts.wood||s.wood))h+=`<div class="ask"><b>❓ แผ่นนี้สีชิ้นงาน ${esc(s.body)} แอพพลิเคชั่นไม่รู้ว่าเป็นไม้อะไร — เลือกชนิดไม้ด้านบน</b></div>`;
   if(s.error)h+=`<div class="file"><div class="row"><span class="st bad">!</span><span class="nm">${esc(s.error)}</span></div></div>`;
   if(s.running)h+=`<div class="file"><div class="row"><span class="st run"></span><span class="nm">กำลังคำนวณ…</span></div></div>`;
@@ -317,6 +317,7 @@ function renderJob(){if(!JOB)return;$('fname').textContent=JOB.name;$('fsize').t
  document.querySelectorAll('#sheets select').forEach(el=>el.onchange=()=>{const s=JOB.sheets[el.dataset.s-1];if(!el.value)return;s.opts[el.dataset.k]=el.value;
   if(el.dataset.k==='wood'){const t=WOODS.find(w=>w[0]===el.value)[1];s.opts.thick=t;if(!s.optsBitSet)s.opts.bit=t>=8.5?'3MM':'2.5MM'}else s.optsBitSet=true;
   if(CUR&&CUR.si===s.index)CUR=null;makeSheet(s)});
+ document.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{const[si,c]=b.dataset.look.split('|');showAsk(+si,c)});
  document.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{const[si,id,v]=b.dataset.ask.split('|');const s=JOB.sheets[si-1];s.answers=s.answers||{};s.answers[id]=v;if(CUR&&CUR.si===s.index)CUR=null;if(ready(s))makeSheet(s);else renderJob()});
  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.view.split(',').map(Number);selectFile(a,c);renderJob()});
  document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.save.split(',').map(Number);const f=JOB.sheets[a-1].res.files[c];if(f.ok){download(new Blob([f.tap],{type:'text/plain'}),f.name);logSave(f.name,'โฟลเดอร์ดาวน์โหลด (Downloads)')}});
@@ -367,7 +368,12 @@ function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d
 
 /* ---------- preview canvas (drawn from the .tap moves) ---------- */
 const cv=$('cv'),ctx=cv.getContext('2d');let P=null,on=[],hl=null,view={s:1,x:0,y:0},sim=1,showA=true,showP=true,showR=false;
-function selectFile(si,fi){CUR={si,fi};const s=JOB.sheets[si-1],f=s.res.files[fi];P=f.preview;on=P.tps.map(()=>true);hl=null;sim=1;$('sim').value=1000;
+let ASK=null; // {si,color}: lines the app is asking about, drawn before the sheet has files
+function showAsk(si,color){const s=JOB.sheets[si-1];if(!s.pv)return;ASK={si,color};CUR={si,fi:-1};P=s.pv;on=[];hl=null;sim=1;pick=null;$('tip').hidden=true;
+ const n=P.draw.filter(o=>(o.r||'').toUpperCase()===color.toUpperCase()).length;
+ $('vfile').textContent=`แผ่น ${si} · เส้นสี ${color.toUpperCase()} ที่ถาม ${n} เส้น (ไฮไลต์กรอบส้ม) · แตะเส้นเพื่อดูรายละเอียด`;
+ const t=$('tplist');if(t)t.remove();renderJob();requestAnimationFrame(()=>{fit();draw()});legend();if(matchMedia('(max-width:899px)').matches)$('view').scrollIntoView({block:'start'})}
+function selectFile(si,fi){ASK=null;CUR={si,fi};const s=JOB.sheets[si-1],f=s.res.files[fi];P=f.preview;on=P.tps.map(()=>true);hl=null;sim=1;$('sim').value=1000;
  $('vfile').textContent=`${f.name} · ${woodTxt(s.res.wood)} ${s.res.thick} มม. · ${P.tool.name}`;pick=null;$('tip').hidden=true;requestAnimationFrame(()=>{fit();draw()});tpList();legend()}
 function tpList(){let el=$('tplist');if(!el){el=document.createElement('div');el.id='tplist'}
  const fileDiv=[...document.querySelectorAll('[data-view]')].find(b=>b.dataset.view===`${CUR.si},${CUR.fi}`);
@@ -391,6 +397,9 @@ function draw(){const dpr=devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.hei
  if(showO){const by={};P.draw.forEach(o=>{const c=epsCol(o.r);(by[c]=by[c]||[]).push(o.p)});ctx.globalAlpha=.75;ctx.lineWidth=.9;
   for(const c in by){ctx.strokeStyle=c;ctx.beginPath();by[c].forEach(poly);ctx.stroke()}ctx.globalAlpha=1}
  else{ctx.strokeStyle='#a8a296';ctx.lineWidth=.7;ctx.beginPath();P.draw.forEach(o=>poly(o.p));ctx.stroke()}
+ if(ASK&&CUR&&CUR.fi===-1){const m=P.draw.filter(o=>(o.r||'').toUpperCase()===ASK.color.toUpperCase());ctx.save();ctx.lineCap=ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(255,140,0,.5)';ctx.lineWidth=10;ctx.beginPath();m.forEach(o=>poly(o.p));ctx.stroke();ctx.strokeStyle=epsCol(ASK.color);ctx.lineWidth=2.4;ctx.beginPath();m.forEach(o=>poly(o.p));ctx.stroke();
+  ctx.fillStyle='#ff8c00';m.forEach(o=>{const b=bb(o.p);ctx.beginPath();ctx.arc(X((b[0]+b[2])/2),Y((b[1]+b[3])/2),Math.max(14,Math.hypot(b[2]-b[0],b[3]-b[1])*view.s/2+8),0,7);ctx.strokeStyle='#ff8c00';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.stroke()});ctx.restore()}
  ctx.fillStyle='#2b2f34';ctx.font='12px "IBM Plex Sans Thai",sans-serif';ctx.fillText('0,0',X(0)+3,Y(0)-4);
  /* the other files of this sheet (e.g. R45 file while looking at the cut file), faint */
  if(showF)sheetFiles().forEach((f,fi)=>{if(fi===CUR.fi)return;ctx.globalAlpha=.55;ctx.lineWidth=1.1;
@@ -412,9 +421,9 @@ function legend(){const el=$('lgd');if(!P){el.innerHTML='';return}const fs=sheet
  fs.forEach((f,fi)=>f.preview.tps.forEach(t=>{const b=base(t.name);const r=rows.get(b)||{n:0,files:new Set()};r.n+=t.n;r.files.add(fileNo(f.name,fi));rows.set(b,r)}));
  const ord=Object.keys(COL);const tp=[...rows.entries()].sort((a,b)=>ord.indexOf(a[0])-ord.indexOf(b[0]));
  const ek=new Map();P.draw.forEach(o=>{const key=(o.r||'')+'|'+o.k;ek.set(key,(ek.get(key)||0)+1)});
- el.innerHTML='<h4>ทางเดินดอก (เส้นหนา)</h4>'+tp.map(([b,r])=>`<div><i style="background:${COL[b]||'#444'}"></i>${esc(TH[b]||b)}<small>${r.n} เส้น · ${[...r.files].join(', ')}</small></div>`).join('')
+ el.innerHTML=(tp.length?'<h4>ทางเดินดอก (เส้นหนา)</h4>':'')+tp.map(([b,r])=>`<div><i style="background:${COL[b]||'#444'}"></i>${esc(TH[b]||b)}<small>${r.n} เส้น · ${[...r.files].join(', ')}</small></div>`).join('')
   +'<h4>เส้นแบบจาก EPS (เส้นบาง)</h4>'+[...ek.entries()].map(([k,n])=>{const[r,kd]=k.split('|');return `<div><i class="thin" style="background:${epsCol(r)}"></i>${esc(ETH[kd]||kd)}<small>${(r||'').toUpperCase()} · ${n}</small></div>`}).join('')
-  +'<h4>แตะหรือชี้ที่เส้นเพื่อดูว่าเป็นเส้นอะไร</h4>';
+  +(ASK&&CUR&&CUR.fi===-1?`<h4>เส้นที่แอพพลิเคชั่นถาม = สี ${ASK.color.toUpperCase()} (ไฮไลต์ส้ม)</h4>`:'')+'<h4>แตะหรือชี้ที่เส้นเพื่อดูว่าเป็นเส้นอะไร</h4>';
  el.classList.toggle('off',!showL)}
 function fileNo(name,fi){const m=/^(\d+(\.\d+)?)/.exec(name);return m?m[1]:'ไฟล์ '+(fi+1)}
 /* nearest line to a screen point */
@@ -427,7 +436,7 @@ function findAt(sx,sy){if(!P)return null;const x=(sx-view.x)/view.s,y=(view.y-sy
  if(best)best.d-=.5/view.s;                     // tool paths win over the drawing line they follow
  P.draw.forEach(o=>test(o.p,{o,col:epsCol(o.r)}));return best}
 function tipText(h){if(h.t){const t=h.t,b=base(t.name);return `<b>${esc(TH[b]||b)}${t.name.includes(' L')?' · ชั้น '+t.name.split(' L')[1]:''}</b>ทางเดินดอก · ลึก ${t.depth} มม. · ${t.levels.length} รอบ<br>ไฟล์ ${esc(h.f.name)}${h.fi===CUR.fi?' (ไฟล์ที่เปิดดูอยู่)':''}`}
- const o=h.o;return `<b>${esc(ETH[o.k]||o.k)}</b>เส้นแบบจาก EPS · สี ${(o.r||'?').toUpperCase()} · ${o.c?'เส้นปิด':'เส้นเปิด'}`}
+ const o=h.o;const asked=ASK&&CUR&&CUR.fi===-1&&(o.r||'').toUpperCase()===ASK.color.toUpperCase();return `<b>${asked?'❓ เส้นที่ถาม · ':''}${esc(ETH[o.k]||o.k)}</b>เส้นแบบจาก EPS · สี ${(o.r||'?').toUpperCase()} · ${o.c?'เส้นปิด':'เส้นเปิด'}`}
 function showTip(h,sx,sy){const el=$('tip');pick=h;if(!h){el.hidden=true;draw();return}el.innerHTML=tipText(h);el.hidden=false;
  const w=el.offsetWidth,hh=el.offsetHeight,W=cv.clientWidth,H=cv.clientHeight;el.style.left=Math.min(Math.max(6,sx+14),W-w-6)+'px';el.style.top=Math.min(Math.max(50,sy+14),H-hh-50)+'px';draw()}
 $('sim').oninput=e=>{sim=e.target.value/1000;draw()};
