@@ -45,7 +45,7 @@ def parse(data: bytes):
     i = ps.find('%%EndPageSetup')
     if i < 0:
         raise ValueError('ไม่ใช่ไฟล์ EPS จาก CorelDRAW (ไม่พบ %%EndPageSetup)')
-    if 'CorelDRAW' not in ps[:2000]:
+    if 'CorelDRAW' not in ps[:2000] and 'PPP.Mass' not in ps[:2000]:
         raise ValueError('ไฟล์ EPS นี้ไม่ได้ export จาก CorelDRAW')
     body = ps[i:]
     j = body.find('%%PageTrailer')
@@ -61,7 +61,7 @@ def parse(data: bytes):
     def flush_sub():
         nonlocal sub
         if sub and len(sub['pts']) >= 2:
-            cur['subpaths'].append(dict(pts=np.array(sub['pts']), closed=sub['closed'], nbez=sub['nbez'], nseg=sub['nseg']))
+            cur['subpaths'].append(dict(pts=np.array(sub['pts']), closed=sub['closed'], nbez=sub['nbez'], nseg=sub['nseg'], raw=sub['raw']))
         sub = None
     def new_obj():
         nonlocal cur
@@ -82,6 +82,8 @@ def parse(data: bytes):
         if t == 'create_cmyk_color':
             c, m_, y, k = stack[-4:]; stack.clear()
             pending = ('rgb', ((1 - c) * (1 - k), (1 - m_) * (1 - k), (1 - y) * (1 - k))); continue
+        if t == 'setrgbcolor':                     # PPP.Mass output
+            cur['rgb'] = tuple(stack[-3:]); stack.clear(); continue
         if t == 'set_outline':
             cur['rgb'] = pending[1]; continue
         if t == 'set_solid_fill':
@@ -89,22 +91,23 @@ def parse(data: bytes):
         if t == 'm':
             flush_sub(); x, y = stack[-2:]; stack.clear()
             pen = np.array([x, y]); start = pen.copy()
-            sub = dict(pts=[pen.copy()], closed=False, nbez=0, nseg=0); continue
+            sub = dict(pts=[pen.copy()], closed=False, nbez=0, nseg=0, raw=[('m', x, y)]); continue
         if t in ('l', 'L'):
             x, y = stack[-2:]; stack.clear(); pen = np.array([x, y])
-            sub['pts'].append(pen.copy()); sub['nseg'] += 1; continue
+            sub['pts'].append(pen.copy()); sub['nseg'] += 1; sub['raw'].append(('l', x, y)); continue
         if t in ('c', 'C'):
             x1, y1, x2, y2, x3, y3 = stack[-6:]; stack.clear()
             pts = bezier(pen, (x1, y1), (x2, y2), (x3, y3))
-            sub['pts'].extend(pts); sub['nbez'] += 1; pen = np.array([x3, y3]); continue
+            sub['pts'].extend(pts); sub['nbez'] += 1; pen = np.array([x3, y3]); sub['raw'].append(('c', x1, y1, x2, y2, x3, y3)); continue
         if t == '@c':
             if sub is not None:
                 if np.linalg.norm(sub['pts'][-1] - start) > 1e-6: sub['pts'].append(start.copy())
-                sub['closed'] = True; pen = start.copy()
+                sub['closed'] = True; pen = start.copy(); sub['raw'].append(('z',))
             continue
         if t in OPS_PAINT_STROKE:
             if t in ('s', 'b') and sub is not None:
                 if np.linalg.norm(sub['pts'][-1] - start) > 1e-6: sub['pts'].append(start.copy())
+                if not sub['closed']: sub['raw'].append(('z',))
                 sub['closed'] = True
             flush_sub(); cur['stroke'] = True
             if t in ('B', 'b'): cur['fill'] = True
@@ -113,7 +116,8 @@ def parse(data: bytes):
             flush_sub(); cur['fill'] = True; stack.clear(); continue
         if t in ('n', 'N'):
             sub = None; stack.clear(); continue
-        if t in OPS_IGNORE or t.startswith('/') or t in ('end', 'showpage', '@EndSysCorelDict', 'PushMappingMode', 'PopMappingMode'):
+        if t in OPS_IGNORE or t.startswith('/') or t in ('end', 'showpage', '@EndSysCorelDict', 'PushMappingMode', 'PopMappingMode',
+                                                         'setlinewidth', 'setlinejoin', 'setlinecap', 'gsave', 'grestore', 'newpath'):
             stack.clear(); continue
         unknown[t] = unknown.get(t, 0) + 1; stack.clear()
     if cur['subpaths'] and (cur['stroke'] or cur['fill']): objs.append(cur)
@@ -177,11 +181,12 @@ def sheets(data: bytes):
     """All sheets in one EPS. A sheet = a black rectangle frame, or several frames that touch (scrap boards
     stacked into one job). Returns list of dict(items, W, H, x0, y0, body_rgb, wood, thick, notes, kinds), left->right."""
     objs, count = parse(data)
-    subs = [(o['rgb'], s['closed'], s['pts']) for o in objs if o['stroke'] for s in o['subpaths']]
+    subs = [(o['rgb'], s['closed'], s['pts'], s['raw']) for o in objs if o['stroke'] for s in o['subpaths']]
+    fills = [(o['fillrgb'], s['pts'], s['raw']) for o in objs if o['fill'] and not o['stroke'] for s in o['subpaths']]
     if not subs:
         raise ValueError('ไม่พบเส้นในไฟล์ EPS')
     frames = []
-    for k, (rgb, closed, p) in enumerate(subs):
+    for k, (rgb, closed, p, _r) in enumerate(subs):
         if not (_is_black(rgb) and closed): continue
         lo, hi = p.min(0), p.max(0); w, h = (hi - lo) * PT
         if w < 150 or h < 150: continue
@@ -213,11 +218,11 @@ def sheets(data: bytes):
     out.sort(key=lambda c: (round(c['lo'][0] * PT / 50), -c['hi'][1]))
     stray = 0
     m = 3.0 / PT
-    for k, (rgb, closed, p) in enumerate(subs):
+    for k, (rgb, closed, p, raw) in enumerate(subs):
         if k in frame_ids: continue
         plo, phi = p.min(0), p.max(0)
         home = [c for c in out if plo[0] >= c['lo'][0] - m and phi[0] <= c['hi'][0] + m and plo[1] >= c['lo'][1] - m and phi[1] <= c['hi'][1] + m]
-        if home: home[0]['subs'].append((rgb, closed, p))
+        if home: home[0]['subs'].append((rgb, closed, p, raw))
         else: stray += 1
     res = []
     for n, c in enumerate(out, 1):
@@ -233,7 +238,7 @@ def _sheet(subs, lo, hi):
     notes = []
     fx0, fy0 = lo; W, H = (hi - lo) * PT
     cnt = {}
-    for rgb, closed, p in subs:
+    for rgb, closed, p, raw in subs:
         if closed and not _special(rgb):
             k = tuple(round(v, 3) for v in rgb); cnt[k] = cnt.get(k, 0) + 1
     if not cnt:
@@ -247,7 +252,7 @@ def _sheet(subs, lo, hi):
     items = []; kinds = {}
     red_body = is_red(body)
     other_closed = {}
-    for rgb, closed, p in subs:
+    for rgb, closed, p, raw in subs:
         if rgb is not None and near(rgb, body, 0.01): kind = 'BODY'
         elif rgb is not None and near(rgb, LABEL_RGB): kind = 'LABEL'
         elif rgb is not None and near(rgb, BLUE_RGB): kind = 'POCKET'
@@ -261,7 +266,8 @@ def _sheet(subs, lo, hi):
             k = hexrgb(rgb); other_closed[k] = other_closed.get(k, 0) + 1
         else: kind = 'OTHER'
         mm = (p - [fx0, fy0]) * PT
-        it = dict(kind=kind, pts=mm, closed=bool(closed), circle=None, rgb=hexrgb(rgb) if rgb else None)
+        it = dict(kind=kind, pts=mm, closed=bool(closed), circle=None, rgb=hexrgb(rgb) if rgb else None,
+                  raw=[(q[0],) + tuple((v - (fx0 if i % 2 == 0 else fy0)) * PT for i, v in enumerate(q[1:])) for q in raw])
         if closed and kind == 'BODY':
             c = circle_of(mm)
             if c: it['circle'] = c

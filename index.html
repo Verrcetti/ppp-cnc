@@ -128,7 +128,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="7" width="20" height="18" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.6" opacity=".55"/><path d="M11 21V11h6a3 3 0 0 1 0 6h-6" fill="none" stroke="#ff8c00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
- <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 2.0</span></h1>
+ <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 2.1</span></h1>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
 </header>
@@ -220,7 +220,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <p class="dln2"><b>เปิดโฟลเดอร์ที่เก็บไฟล์:</b> แอพพลิเคชั่นบนเว็บเปิดหน้าต่างโฟลเดอร์ของ Windows เองไม่ได้ (เบราว์เซอร์ไม่อนุญาต) ให้กด <b>Ctrl + J</b> หรือกดไอคอนดาวน์โหลดของ Chrome / Edge ที่มุมบนขวาของหน้าต่าง แล้วกดรูปโฟลเดอร์ข้างชื่อไฟล์ ("แสดงในโฟลเดอร์")<br>ถ้าอยากให้ไฟล์ไปอยู่โฟลเดอร์งานเลย ใช้ปุ่ม <b>บันทึกเป็น…</b> หรือ <b>บันทึกลงโฟลเดอร์…</b> — ครั้งต่อไปจะเปิดที่โฟลเดอร์เดิมให้</p></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 2.0';
+const APP_VER='V 2.1';
 const $=id=>document.getElementById(id);
 const COL={'GUIDE HOLES':'#e8590c','DRILL':'#c2255c','POCKET':'#1098ad','GROOVE':'#9c36b5','KERF':'#8f6838','INSIDE':'#2f9e44','INSIDE TABS':'#f08c00','PURPLE':'#7048e8','OUTSIDE':'#1971c2','R45':'#e03131'};
 const TH={'GUIDE HOLES':'รูไกด์','DRILL':'เจาะรูเล็ก','POCKET':'pocket','GROOVE':'ร่องตัวอักษร','KERF':'ร่องดัดโค้ง','INSIDE':'ตัดใน','INSIDE TABS':'ตัดใน + tab','PURPLE':'ตัดกลาง + tab','OUTSIDE':'ตัดนอก','R45':'R45'};
@@ -404,6 +404,14 @@ let dc=0;window.addEventListener('dragenter',e=>{e.preventDefault();dc++;$('drop
 window.addEventListener('dragleave',e=>{if(--dc<=0){dc=0;$('dropov').hidden=true}});
 window.addEventListener('dragover',e=>e.preventDefault());
 window.addEventListener('drop',e=>{e.preventDefault();dc=0;$('dropov').hidden=true;const f=e.dataTransfer.files[0];if(f)openFile(f)});
+/* file handed over from PPP.Mass (same site, IndexedDB 'ppp-handoff') */
+if(new URLSearchParams(location.search).get('from')==='mass'){
+ (async()=>{try{const db=await new Promise((res,rej)=>{const q=indexedDB.open('ppp-handoff',1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+  const v=await new Promise(res=>{const g=db.transaction('files').objectStore('files').get('eps');g.onsuccess=()=>res(g.result);g.onerror=()=>res(null)});
+  if(!v||!v.buf){history.replaceState(null,'',location.pathname);showMsg('ไม่พบไฟล์ที่ส่งมาจาก PPP.Mass — บันทึก EPS จาก PPP.Mass แล้วลากเข้ามาแทน');return}
+  await openFile(new File([v.buf],v.name,{type:'application/postscript'}));
+  // the page may have reloaded once (first install of the offline copy); only now is the hand-over finished
+  db.transaction('files','readwrite').objectStore('files').delete('eps');history.replaceState(null,'',location.pathname)}catch(e){showMsg('รับไฟล์จาก PPP.Mass ไม่ได้: '+e.message)}})()}
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const f=await p.files[0].getFile();openFile(f)}});
 
 /* ---------- offline + in-app update (same scheme as PPP Viewer) ---------- */
