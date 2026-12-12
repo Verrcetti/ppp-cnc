@@ -34,12 +34,21 @@ def out_name(info, wood, job, n_files, idx):
     pre = f"{info['no']}.{idx + 1}" if n_files > 1 else f"{info['no']}."
     return ' '.join(x for x in [pre, info['name'], wood_txt, job] if x)
 
+def _thin(p, tol=0.05, cap=600):
+    """fewer points for the on-screen drawing; keeps both end points (plain striding dropped the last stretch)"""
+    p = np.asarray(p)
+    if len(p) <= cap: return p
+    from shapely.geometry import LineString
+    while True:
+        q = np.asarray(LineString(p).simplify(tol, preserve_topology=False).coords)
+        if len(q) <= cap or tol > 2: return q
+        tol *= 2
+
 def preview_data(items, TP, meta, moves, tool, W, H, thick, frames=None):
     draw = []
     for it in items:
-        p = it['pts']
-        if len(p) > 600: p = p[::int(math.ceil(len(p) / 600))]
-        draw.append(dict(k=it['kind'], c=1 if it['closed'] else 0, p=np.round(p, 2).ravel().tolist()))
+        p = _thin(it['pts'])
+        draw.append(dict(k=it['kind'], c=1 if it['closed'] else 0, r=it.get('rgb'), p=np.round(p, 2).ravel().tolist()))
     tps = []
     for m in meta:
         seg = moves[m['m0']:m['m1']]

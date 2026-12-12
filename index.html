@@ -75,6 +75,12 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 #vfile{position:absolute;left:10px;bottom:46px;right:10px;font-size:13px;color:var(--mute);pointer-events:none}
 #simw{position:absolute;left:10px;right:10px;bottom:8px;display:flex;gap:10px;align-items:center;font-size:12px;color:var(--mute)}
 #simw input{flex:1}
+#lgd{position:absolute;right:10px;top:92px;max-width:min(300px,48%);max-height:calc(100% - 170px);overflow:auto;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.35}
+#lgd:empty,#lgd.off{display:none}#lgd h4{margin:0 0 4px;font-size:12px;color:var(--mute);font-weight:600}#lgd h4+h4,#lgd div+h4{margin-top:8px}
+#lgd div{display:flex;gap:7px;align-items:center;margin:3px 0}#lgd i{flex:none;width:18px;height:4px;border-radius:2px}#lgd i.thin{height:2px}#lgd small{color:var(--mute);margin-left:auto;padding-left:6px;white-space:nowrap}
+#tip{position:absolute;z-index:5;pointer-events:none;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.4;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#tip b{display:block;font-size:13px}
+@media(pointer:coarse){#lgd{top:auto;bottom:72px;right:8px;max-height:40%}}
 #xy:empty{display:none}#xy{position:absolute;right:10px;top:54px;font-size:12px;color:var(--mute);background:var(--panel);padding:2px 8px;border-radius:8px;border:1px solid var(--line)}
 @media(pointer:coarse){#xy{display:none}}
 #panel{overflow:auto;background:var(--panel);border-top:1px solid var(--line);padding:12px 14px calc(18px + env(safe-area-inset-bottom))}
@@ -128,7 +134,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="7" width="20" height="18" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.6" opacity=".55"/><path d="M11 21V11h6a3 3 0 0 1 0 6h-6" fill="none" stroke="#ff8c00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
- <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 2.3</span></h1>
+ <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 2.4</span></h1>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
 </header>
@@ -200,7 +206,12 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
    <button class="chip on" id="tArrow">ลูกศรทิศ</button>
    <button class="chip on" id="tPlunge">จุดลงดอก</button>
    <button class="chip" id="tRapid">ทางวิ่งเปล่า</button>
+   <button class="chip on" id="tOrig">เส้นแบบสีเดิม</button>
+   <button class="chip on" id="tAllF">ไฟล์อื่นของแผ่น</button>
+   <button class="chip on" id="tLgd">คำอธิบายสี</button>
   </div>
+  <div id="lgd"></div>
+  <div id="tip" hidden></div>
   <div id="xy"></div>
   <div id="vfile"></div>
   <div id="simw"><span>ลำดับตัด</span><input type="range" id="sim" min="0" max="1000" value="1000" aria-label="จำลองลำดับการตัด"><span id="simt"></span></div>
@@ -220,7 +231,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <p class="dln2"><b>ปุ่ม 📂 เปิดโฟลเดอร์</b> (เฉพาะคอม Windows): เปิดโฟลเดอร์ดาวน์โหลดแล้วเลือกไฟล์นั้นให้ · ต้องติดตั้งตัวช่วยครั้งแรกครั้งเดียว: <a href="tools/PPP-open-folder-setup.cmd" download>ดาวน์โหลดตัวติดตั้ง</a> แล้วดับเบิลคลิก (ถ้า Windows เตือน กด "ข้อมูลเพิ่มเติม" › "เรียกใช้ต่อไป") · ครั้งแรกที่กดปุ่ม เบราว์เซอร์จะถามว่าเปิด pppfolder ไหม ให้ติ๊ก "อนุญาตเสมอ"<br>ไฟล์ที่ใช้ <b>บันทึกเป็น…</b> อยู่ในโฟลเดอร์ที่เลือกเองตอนบันทึก · หรือกด <b>Ctrl + J</b> ในเบราว์เซอร์แล้วกดรูปโฟลเดอร์ข้างชื่อไฟล์</p></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 2.3';
+const APP_VER='V 2.4';
 const $=id=>document.getElementById(id);
 const COL={'GUIDE HOLES':'#e8590c','DRILL':'#c2255c','POCKET':'#1098ad','GROOVE':'#9c36b5','KERF':'#8f6838','INSIDE':'#2f9e44','INSIDE TABS':'#f08c00','PURPLE':'#7048e8','OUTSIDE':'#1971c2','R45':'#e03131'};
 const TH={'GUIDE HOLES':'รูไกด์','DRILL':'เจาะรูเล็ก','POCKET':'pocket','GROOVE':'ร่องตัวอักษร','KERF':'ร่องดัดโค้ง','INSIDE':'ตัดใน','INSIDE TABS':'ตัดใน + tab','PURPLE':'ตัดกลาง + tab','OUTSIDE':'ตัดนอก','R45':'R45'};
@@ -357,7 +368,7 @@ function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d
 /* ---------- preview canvas (drawn from the .tap moves) ---------- */
 const cv=$('cv'),ctx=cv.getContext('2d');let P=null,on=[],hl=null,view={s:1,x:0,y:0},sim=1,showA=true,showP=true,showR=false;
 function selectFile(si,fi){CUR={si,fi};const s=JOB.sheets[si-1],f=s.res.files[fi];P=f.preview;on=P.tps.map(()=>true);hl=null;sim=1;$('sim').value=1000;
- $('vfile').textContent=`${f.name} · ${woodTxt(s.res.wood)} ${s.res.thick} มม. · ${P.tool.name}`;requestAnimationFrame(()=>{fit();draw()});tpList()}
+ $('vfile').textContent=`${f.name} · ${woodTxt(s.res.wood)} ${s.res.thick} มม. · ${P.tool.name}`;pick=null;$('tip').hidden=true;requestAnimationFrame(()=>{fit();draw()});tpList();legend()}
 function tpList(){let el=$('tplist');if(!el){el=document.createElement('div');el.id='tplist'}
  const fileDiv=[...document.querySelectorAll('[data-view]')].find(b=>b.dataset.view===`${CUR.si},${CUR.fi}`);
  el.innerHTML=P.tps.map((t,i)=>`<label class="tp${hl===i?' hl':''}" data-i="${i}"><input type="checkbox"${on[i]?' checked':''}><span class="sw" style="background:${COL[t.name.split(' L')[0]]||'#444'}"></span>${i+1}. ${esc(TH[t.name.split(' L')[0]]||t.name)}${t.name.includes(' L')?' ชั้น '+t.name.split(' L')[1]:''} · ลึก ${t.depth} · ${t.levels.length} รอบ<small>${t.n} เส้น · ${t.minutes} น.</small></label>`).join('');
@@ -369,27 +380,67 @@ function poly(a){ctx.moveTo(X(a[0]),Y(a[1]));for(let i=2;i<a.length;i+=2)ctx.lin
 function arrows(a,col){let acc=0;const step=Math.max(15,70/view.s);ctx.fillStyle=col;
  for(let i=2;i<a.length;i+=2){const dx=a[i]-a[i-2],dy=a[i+1]-a[i-1],L=Math.hypot(dx,dy);acc+=L;
   if(acc>step&&L>0){acc=0;const x=X(a[i-2]+dx/2),y=Y(a[i-1]+dy/2);ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(-dy,dx));ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-4,-3.5);ctx.lineTo(-4,3.5);ctx.closePath();ctx.fill();ctx.restore()}}}
+const ETH={BODY:'เส้นชิ้นงาน',R45:'เส้น R45 (Chamfer)',POCKET:'Pocket',LABEL:'ตัวอักษร',KERF:'ร่องดัดโค้ง',INTABS:'ตัดใน + tab (เส้นเหลือง)',PURPLE:'ตัดกลางเส้น + tab (เส้นม่วง)'};
+let showO=true,showF=true,showL=!matchMedia('(pointer:coarse)').matches,pick=null;if(!showL)$('tLgd').classList.remove('on');
+const base=n=>n.split(' L')[0];
+const sheetFiles=()=>{const s=CUR&&JOB&&JOB.sheets[CUR.si-1];return s&&s.res?s.res.files:[]};
+function epsCol(r){if(!r)return '#555';const l=r.toLowerCase();return l==='#ffff00'?'#c9a600':l==='#ffffff'?'#999':r}
 function draw(){const dpr=devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cv.clientWidth,cv.clientHeight);if(!P)return;
  ctx.fillStyle='#efe6d4';ctx.strokeStyle='#8d8577';ctx.lineWidth=1;(P.frames||[[0,0,P.W,P.H]]).forEach(f=>{ctx.fillRect(X(f[0]),Y(f[3]),(f[2]-f[0])*view.s,(f[3]-f[1])*view.s);ctx.strokeRect(X(f[0]),Y(f[3]),(f[2]-f[0])*view.s,(f[3]-f[1])*view.s)});
- ctx.strokeStyle='#a8a296';ctx.lineWidth=.7;ctx.beginPath();P.draw.forEach(o=>poly(o.p));ctx.stroke();
+ /* the drawing as it is in the EPS (CorelDRAW colours) */
+ if(showO){const by={};P.draw.forEach(o=>{const c=epsCol(o.r);(by[c]=by[c]||[]).push(o.p)});ctx.globalAlpha=.75;ctx.lineWidth=.9;
+  for(const c in by){ctx.strokeStyle=c;ctx.beginPath();by[c].forEach(poly);ctx.stroke()}ctx.globalAlpha=1}
+ else{ctx.strokeStyle='#a8a296';ctx.lineWidth=.7;ctx.beginPath();P.draw.forEach(o=>poly(o.p));ctx.stroke()}
  ctx.fillStyle='#2b2f34';ctx.font='12px "IBM Plex Sans Thai",sans-serif';ctx.fillText('0,0',X(0)+3,Y(0)-4);
+ /* the other files of this sheet (e.g. R45 file while looking at the cut file), faint */
+ if(showF)sheetFiles().forEach((f,fi)=>{if(fi===CUR.fi)return;ctx.globalAlpha=.55;ctx.lineWidth=1.1;
+  f.preview.tps.forEach(t=>{ctx.strokeStyle=COL[base(t.name)]||'#444';ctx.beginPath();t.cuts.forEach(poly);ctx.stroke()});ctx.globalAlpha=1});
  let total=0;P.tps.forEach((t,i)=>{if(on[i])total+=t.cuts.length});const budget=Math.round(total*sim);let done=0,last=null;
- P.tps.forEach((t,i)=>{if(!on[i])return;const fade=hl!==null&&hl!==i,col=fade?'rgba(120,120,120,.25)':(COL[t.name.split(' L')[0]]||'#444');
-  ctx.strokeStyle=col;ctx.lineWidth=hl===i?2.2:1.4;let k=0;ctx.beginPath();for(;k<t.cuts.length&&done<budget;k++,done++){poly(t.cuts[k]);last=t.cuts[k]}ctx.stroke();
+ P.tps.forEach((t,i)=>{if(!on[i])return;const fade=hl!==null&&hl!==i,col=fade?'rgba(120,120,120,.25)':(COL[base(t.name)]||'#444');
+  ctx.strokeStyle=col;ctx.lineWidth=hl===i?2.2:1.6;let k=0;ctx.beginPath();for(;k<t.cuts.length&&done<budget;k++,done++){poly(t.cuts[k]);last=t.cuts[k]}ctx.stroke();
   if(t.kind==='drill'){ctx.fillStyle=col;for(let j=0;j<Math.min(k,t.plunges.length);j++){const p=t.plunges[j];ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),Math.max(2,1.5*view.s),0,7);ctx.fill()}}
   if(fade)return;
   if(showA)for(let j=0;j<k;j++)arrows(t.cuts[j],col);
   if(showP){ctx.fillStyle='#2b8a3e';for(let j=0;j<Math.min(k,t.plunges.length);j++){const p=t.plunges[j];ctx.fillRect(X(p[0])-2.5,Y(p[1])-2.5,5,5)}}
   if(showR){ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#e03131';ctx.lineWidth=.8;ctx.beginPath();for(let j=0;j<t.rapids.length;j+=4){ctx.moveTo(X(t.rapids[j]),Y(t.rapids[j+1]));ctx.lineTo(X(t.rapids[j+2]),Y(t.rapids[j+3]))}ctx.stroke();ctx.restore()}});
  if(sim<1&&last){const n=last.length;ctx.fillStyle='#e03131';ctx.beginPath();ctx.arc(X(last[n-2]),Y(last[n-1]),6,0,7);ctx.fill()}
+ /* the line under the pointer / last tap */
+ if(pick){ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle='rgba(255,140,0,.45)';ctx.lineWidth=9;ctx.beginPath();poly(pick.p);ctx.stroke();ctx.strokeStyle=pick.col;ctx.lineWidth=2.6;ctx.beginPath();poly(pick.p);ctx.stroke();ctx.restore()}
  $('simt').textContent=sim<1?`${done}/${total}`:`${total} ช่วง`}
+/* colour key for this sheet: tool paths of every file + the EPS colours */
+function legend(){const el=$('lgd');if(!P){el.innerHTML='';return}const fs=sheetFiles(),rows=new Map();
+ fs.forEach((f,fi)=>f.preview.tps.forEach(t=>{const b=base(t.name);const r=rows.get(b)||{n:0,files:new Set()};r.n+=t.n;r.files.add(fileNo(f.name,fi));rows.set(b,r)}));
+ const ord=Object.keys(COL);const tp=[...rows.entries()].sort((a,b)=>ord.indexOf(a[0])-ord.indexOf(b[0]));
+ const ek=new Map();P.draw.forEach(o=>{const key=(o.r||'')+'|'+o.k;ek.set(key,(ek.get(key)||0)+1)});
+ el.innerHTML='<h4>ทางเดินดอก (เส้นหนา)</h4>'+tp.map(([b,r])=>`<div><i style="background:${COL[b]||'#444'}"></i>${esc(TH[b]||b)}<small>${r.n} เส้น · ${[...r.files].join(', ')}</small></div>`).join('')
+  +'<h4>เส้นแบบจาก EPS (เส้นบาง)</h4>'+[...ek.entries()].map(([k,n])=>{const[r,kd]=k.split('|');return `<div><i class="thin" style="background:${epsCol(r)}"></i>${esc(ETH[kd]||kd)}<small>${(r||'').toUpperCase()} · ${n}</small></div>`}).join('')
+  +'<h4>แตะหรือชี้ที่เส้นเพื่อดูว่าเป็นเส้นอะไร</h4>';
+ el.classList.toggle('off',!showL)}
+function fileNo(name,fi){const m=/^(\d+(\.\d+)?)/.exec(name);return m?m[1]:'ไฟล์ '+(fi+1)}
+/* nearest line to a screen point */
+function segD(a,x,y){let best=1e9;for(let i=2;i<a.length;i+=2){const x1=a[i-2],y1=a[i-1],dx=a[i]-x1,dy=a[i+1]-y1,L=dx*dx+dy*dy;let t=L?((x-x1)*dx+(y-y1)*dy)/L:0;t=t<0?0:t>1?1:t;const d=Math.hypot(x1+t*dx-x,y1+t*dy-y);if(d<best)best=d}return best}
+function bb(a){if(a._b)return a._b;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<a.length;i+=2){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);y0=Math.min(y0,a[i+1]);y1=Math.max(y1,a[i+1])}return a._b=[x0,y0,x1,y1]}
+function findAt(sx,sy){if(!P)return null;const x=(sx-view.x)/view.s,y=(view.y-sy)/view.s,tol=9/view.s;let best=null;
+ const test=(a,info)=>{const b=bb(a);if(x<b[0]-tol||x>b[2]+tol||y<b[1]-tol||y>b[3]+tol)return;const d=segD(a,x,y);const dd=d-(info.fi===CUR.fi?1.5/view.s:0);if(d<tol&&(!best||dd<best.d))best=Object.assign({d:dd,p:a},info)};
+ const fs=sheetFiles();
+ fs.forEach((f,fi)=>{if(fi!==CUR.fi&&!showF)return;f.preview.tps.forEach((t,i)=>{if(fi===CUR.fi&&!on[i])return;t.cuts.forEach(a=>test(a,{t,f,fi,col:COL[base(t.name)]||'#444'}))})});
+ if(best)best.d-=.5/view.s;                     // tool paths win over the drawing line they follow
+ P.draw.forEach(o=>test(o.p,{o,col:epsCol(o.r)}));return best}
+function tipText(h){if(h.t){const t=h.t,b=base(t.name);return `<b>${esc(TH[b]||b)}${t.name.includes(' L')?' · ชั้น '+t.name.split(' L')[1]:''}</b>ทางเดินดอก · ลึก ${t.depth} มม. · ${t.levels.length} รอบ<br>ไฟล์ ${esc(h.f.name)}${h.fi===CUR.fi?' (ไฟล์ที่เปิดดูอยู่)':''}`}
+ const o=h.o;return `<b>${esc(ETH[o.k]||o.k)}</b>เส้นแบบจาก EPS · สี ${(o.r||'?').toUpperCase()} · ${o.c?'เส้นปิด':'เส้นเปิด'}`}
+function showTip(h,sx,sy){const el=$('tip');pick=h;if(!h){el.hidden=true;draw();return}el.innerHTML=tipText(h);el.hidden=false;
+ const w=el.offsetWidth,hh=el.offsetHeight,W=cv.clientWidth,H=cv.clientHeight;el.style.left=Math.min(Math.max(6,sx+14),W-w-6)+'px';el.style.top=Math.min(Math.max(50,sy+14),H-hh-50)+'px';draw()}
 $('sim').oninput=e=>{sim=e.target.value/1000;draw()};
 $('fit').onclick=()=>{fit();draw()};
-[['tArrow',()=>showA=!showA],['tPlunge',()=>showP=!showP],['tRapid',()=>showR=!showR]].forEach(([id,f])=>$(id).onclick=()=>{f();$(id).classList.toggle('on');draw()});
+[['tArrow',()=>showA=!showA],['tPlunge',()=>showP=!showP],['tRapid',()=>showR=!showR],['tOrig',()=>showO=!showO],['tAllF',()=>showF=!showF],['tLgd',()=>{showL=!showL;legend()}]].forEach(([id,f])=>$(id).onclick=()=>{f();$(id).classList.toggle('on');draw()});
 /* pan / pinch / wheel */
 const pts=new Map();let pinch=null;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:view.s,x:view.x,y:view.y,c:[(a[0]+b[0])/2,(a[1]+b[1])/2]}}});
-cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();$('xy').textContent=P?`X ${((e.clientX-r.left-view.x)/view.s).toFixed(1)}  Y ${((view.y-e.clientY+r.top)/view.s).toFixed(1)}`:'';
+let tapAt=null,hovQ=null;cv.addEventListener('pointerdown',e=>{tapAt=[e.clientX,e.clientY]});
+cv.addEventListener('click',e=>{if(!tapAt||Math.hypot(e.clientX-tapAt[0],e.clientY-tapAt[1])>6)return;const r=cv.getBoundingClientRect();showTip(findAt(e.clientX-r.left,e.clientY-r.top),e.clientX-r.left,e.clientY-r.top)});
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&pick){showTip(null)}});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();
+ if(e.pointerType==='mouse'&&!pts.size){const sx=e.clientX-r.left,sy=e.clientY-r.top;if(!hovQ)requestAnimationFrame(()=>{const q=hovQ;hovQ=null;const h=findAt(q[0],q[1]);if(h||pick)showTip(h,q[0],q[1])});hovQ=[sx,sy]}$('xy').textContent=P?`X ${((e.clientX-r.left-view.x)/view.s).toFixed(1)}  Y ${((view.y-e.clientY+r.top)/view.s).toFixed(1)}`:'';
  if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
  if(pts.size===1){view.x+=e.clientX-prev[0];view.y+=e.clientY-prev[1];draw()}
  else if(pts.size===2&&pinch){const[a,b]=[...pts.values()];const f=Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,c=[(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top],c0=[pinch.c[0]-r.left,pinch.c[1]-r.top];
