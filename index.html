@@ -135,7 +135,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="7" width="20" height="18" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.6" opacity=".55"/><path d="M11 21V11h6a3 3 0 0 1 0 6h-6" fill="none" stroke="#ff8c00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
- <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 3.4</span></h1>
+ <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 3.5</span></h1>
  <button class="ib" id="palBtn" aria-label="จานสีมาตรฐาน" title="จานสีมาตรฐาน CorelDRAW"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.1-.9-1.5-.9-2.5 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/><circle cx="17" cy="10.5" r="1.2" fill="currentColor"/></svg></button>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
@@ -233,7 +233,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <p class="dln2"><b>ปุ่ม 📂 เปิดโฟลเดอร์</b> (เฉพาะคอม Windows): เปิดโฟลเดอร์ดาวน์โหลดแล้วเลือกไฟล์นั้นให้ · ต้องติดตั้งตัวช่วยครั้งแรกครั้งเดียว: <a href="tools/PPP-open-folder-setup.cmd" download>ดาวน์โหลดตัวติดตั้ง</a> แล้วดับเบิลคลิก (ถ้า Windows เตือน กด "ข้อมูลเพิ่มเติม" › "เรียกใช้ต่อไป") · ครั้งแรกที่กดปุ่ม เบราว์เซอร์จะถามว่าเปิด pppfolder ไหม ให้ติ๊ก "อนุญาตเสมอ"<br>ไฟล์ที่ใช้ <b>บันทึกเป็น…</b> อยู่ในโฟลเดอร์ที่เลือกเองตอนบันทึก · หรือกด <b>Ctrl + J</b> ในเบราว์เซอร์แล้วกดรูปโฟลเดอร์ข้างชื่อไฟล์</p></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 3.4';
+const APP_VER='V 3.5';
 const $=id=>document.getElementById(id);
 const COL={'GUIDE HOLES':'#e8590c','DRILL':'#c2255c','POCKET':'#1098ad','GROOVE':'#9c36b5','KERF':'#8f6838','INSIDE':'#2f9e44','INSIDE TABS':'#f08c00','PURPLE':'#7048e8','OUTSIDE':'#1971c2','R45':'#e03131'};
 const TH={'GUIDE HOLES':'รูไกด์','DRILL':'เจาะรูเล็ก','POCKET':'pocket','GROOVE':'ร่องตัวอักษร','KERF':'ร่องดัดโค้ง','INSIDE':'ตัดใน','INSIDE TABS':'ตัดใน + tab','PURPLE':'ตัดกลาง + tab','OUTSIDE':'ตัดนอก','R45':'R45'};
@@ -308,7 +308,7 @@ function renderJob(){if(!JOB)return;$('fname').textContent=JOB.name;$('fsize').t
   (s.ask||[]).forEach(q=>{const a=s.answers&&s.answers[q.id],av=a&&a.v,opt=q.options.find(o=>o.v===av);
    h+=`<div class="ask"><b>❓ ${esc(q.text)}</b><div class="opts"><button class="btn look${ASK&&ASK.si===s.index&&ASK.color===q.color?' cur':''}" data-look="${s.index}|${esc(q.color)}">👁 ดูว่าเป็นเส้นไหน</button>${q.options.map(o=>`<button class="btn${av===o.v?' cur':''}" data-ask="${s.index}|${esc(q.id)}|${o.v}">${esc(o.t)}</button>`).join('')}</div>`;
    if(opt&&'tabs' in opt)h+=`<div class="sub"><b>ใส่ tab ยึดชิ้นไว้?</b><button class="btn${a.tabs?' cur':''}" data-tab="${s.index}|${esc(q.id)}|1">ใส่ tab</button><button class="btn${a.tabs?'':' cur'}" data-tab="${s.index}|${esc(q.id)}|0">ไม่ใส่</button></div>`;
-   if(opt&&opt.depth)h+=`<div class="sub"><b>ลึก</b><input class="dep" type="number" inputmode="decimal" min="0.5" max="${dmax}" step="0.1" value="${a.d!=null?a.d:+(th-2).toFixed(2)}" data-dep="${s.index}|${esc(q.id)}"> มม. <span class="hint" style="margin:0">ได้ 0.5 – ${dmax} (ไม้หนา ${th} − 1)</span></div>`;
+   if(opt&&opt.depth)h+=`<div class="sub"><b>ลึก</b><input class="dep" type="number" inputmode="decimal" min="0.5" max="${dmax}" step="0.1" value="${a.d!=null?a.d:(typeof opt.depth==='number'?opt.depth:+(th-2).toFixed(2))}" data-dep="${s.index}|${esc(q.id)}"> มม. <span class="hint" style="margin:0">ได้ 0.5 – ${dmax} (ไม้หนา ${th} − 1)</span></div>`;
    h+='</div>'});
   if(!(s.opts.wood||s.wood))h+=`<div class="ask"><b>❓ แผ่นนี้สีชิ้นงาน ${esc(s.body)} แอพพลิเคชั่นไม่รู้ว่าเป็นไม้อะไร — เลือกชนิดไม้ด้านบน</b></div>`;
   if(s.error)h+=`<div class="file"><div class="row"><span class="st bad">!</span><span class="nm">${esc(s.error)}</span></div></div>`;
@@ -330,7 +330,7 @@ function renderJob(){if(!JOB)return;$('fname').textContent=JOB.name;$('fsize').t
   if(CUR&&CUR.si===s.index)CUR=null;makeSheet(s)});
  document.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{const[si,c]=b.dataset.look.split('|');showAsk(+si,c)});
  document.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{const[si,id,v]=b.dataset.ask.split('|');const s=JOB.sheets[si-1];s.answers=s.answers||{};const q=s.ask.find(x=>x.id===id),o=q.options.find(x=>x.v===v),old=s.answers[id]||{};
-  s.answers[id]={v,tabs:'tabs' in o?o.tabs:undefined,d:o.depth?(old.d!=null?old.d:undefined):undefined};redo(s)});
+  s.answers[id]={v,tabs:'tabs' in o?o.tabs:undefined,d:o.depth?(old.v===v&&old.d!=null?old.d:(typeof o.depth==='number'?o.depth:undefined)):undefined};redo(s)});
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const[si,id,v]=b.dataset.tab.split('|');const s=JOB.sheets[si-1];s.answers[id].tabs=v==='1';redo(s)});
  const depOk=(el)=>{const v=parseFloat(el.value),mx=+el.max;if(!(v>=0.5&&v<=mx+1e-9)){el.value=Math.min(Math.max(isNaN(v)?0.5:v,0.5),mx);showMsg(`ความลึกต้องอยู่ระหว่าง 0.5 ถึง ${mx} มม. (ความหนาไม้ − 1) — ปรับให้เป็น ${el.value} มม.`)}return +el.value};
  document.querySelectorAll('[data-dep]').forEach(el=>el.onchange=()=>{const[si,id]=el.dataset.dep.split('|');const s=JOB.sheets[si-1];s.answers[id].d=depOk(el);redo(s)});

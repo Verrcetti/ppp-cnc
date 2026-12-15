@@ -125,6 +125,12 @@ def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None, ke
             if abs(d - d0) > 1e-6 and not any(n.startswith(f'ร่องสี {it["rgb"]}') for n in notes):
                 notes.append(f'ร่องสี {it["rgb"]} ลึก {d0:g} มม. ใช้ไม่ได้ (ต้อง 0.5 ถึง ไม้หนา − 1 = {t - 1:g}) — ใช้ {d:g} มม.')
             it = dict(it, kind='KERF', kd=d)
+        elif v == 'pocket':
+            d0 = float(a.get('d')) if a.get('d') not in (None, '') else cam.POCKET_DEPTH
+            d = clamp_depth(d0, t)
+            if abs(d - d0) > 1e-6 and not any(n.startswith(f'pocket สี {it["rgb"]}') for n in notes):
+                notes.append(f'pocket สี {it["rgb"]} ลึก {d0:g} มม. ใช้ไม่ได้ (ต้อง 0.5 ถึง ไม้หนา − 1 = {t - 1:g}) — ใช้ {d:g} มม.')
+            it = dict(it, kind='POCKET', pd=d)
         elif v == 'intabs': it = dict(it, kind='INTABS', tabs=True if tb is None else bool(tb))
         elif v == 'purple': it = dict(it, kind='PURPLE', tabs=True if tb is None else bool(tb))
         elif it['kind'] == 'OTHER': continue

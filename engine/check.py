@@ -71,9 +71,18 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
     tabbedM = MultiLineString(tabbed) if tabbed else None
     kd0 = round(thick - 2.0, 3) if kerf_depth is None else round(float(kerf_depth), 3)
     kdeps = {round(it['kd'], 3) if it.get('kd') is not None else kd0 for it in by['KERF']}
-    npk = max(1, math.ceil(pocket_depth / pass_depth - 1e-9))
-    pzs = {round(-pocket_depth * (k + 1) / npk, 3) for k in range(npk)}
-    if pocket_depth > thick - 1 + 1e-6: E_(f'pocket ลึก {pocket_depth} เกินความหนาไม้ − 1 ({thick - 1:g})')
+    # pocket groups by depth: blue lines use the sheet depth, other colours chosen as pocket carry their own 'pd'
+    pgroups = collections.defaultdict(list)
+    for it in by['POCKET']:
+        if it['closed']: pgroups[round(it['pd'], 3) if it.get('pd') is not None else round(pocket_depth, 3)].append(it)
+    PG = []
+    for d, its in sorted(pgroups.items()):
+        if d > thick - 1 + 1e-6: E_(f'pocket ลึก {d} เกินความหนาไม้ − 1 ({thick - 1:g})')
+        npk = max(1, math.ceil(d / pass_depth - 1e-9))
+        bl = [Polygon(it['pts']).buffer(0) for it in its]
+        reg = bl[0]
+        for b in bl[1:]: reg = reg.symmetric_difference(b)      # even-odd region
+        PG.append(dict(d=d, zs={round(-d * (k + 1) / npk, 3) for k in range(npk)}, reg=reg, paths=[]))
     kzs = set()
     for d in kdeps:
         nk = max(1, math.ceil(d / pass_depth - 1e-9)); kzs |= {round(-d * (k + 1) / nk, 3) for k in range(nk)}
@@ -137,14 +146,9 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
     lab = [LineString(it['pts']) for it in by['LABEL'] if np.sum(np.linalg.norm(np.diff(it['pts'], axis=0), axis=1)) >= 0.05]
     kerf = [LineString(it['pts']) for it in by['KERF']]
     labM = MultiLineString(lab) if lab else None; kerfM = MultiLineString(kerf) if kerf else None
-    blue = [Polygon(it['pts']).buffer(0) for it in by['POCKET'] if it['closed']]
-    blue_reg = None
-    if blue:   # even-odd region
-        blue_reg = blue[0]
-        for b in blue[1:]: blue_reg = blue_reg.symmetric_difference(b)
     npass = max(1, math.ceil(cut / pass_depth - 1e-9))
     levels_expected = [round(-cut * (k + 1) / npass, 3) for k in range(npass)]
-    done = {}; kinds = collections.Counter(); pocket_paths = []; purple_cuts = []; purple_ci = set(); intabs_cuts = []
+    done = {}; kinds = collections.Counter(); purple_cuts = []; purple_ci = set(); intabs_cuts = []
     for ci, c in enumerate(C):
         zmin = min(m[6] for m in c)
         allp = np.array([[c[0][1], c[0][2]]] + [[m[4], m[5]] for m in c])
@@ -164,12 +168,15 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
         if kerfM is not None and any(abs(zmin - z) < 1e-6 for z in kzs) and \
                 float(np.max(shapely.distance(shapely.points(allp), kerfM))) <= 0.01:
             kinds['kerf'] += 1; continue
-        if any(abs(zmin - z) < 1e-6 for z in pzs) and blue_reg is not None:
-            ds = shapely.distance(shapely.points(allp), blue_reg.boundary)
-            ins = shapely.contains(blue_reg.buffer(1e-3), shapely.points(allp))
-            if not ins.all(): E_('pocket ออกนอกเส้นน้ำเงิน')
+        gs = [g for g in PG if any(abs(zmin - z) < 1e-6 for z in g['zs'])]
+        if gs:
+            P_ = shapely.points(allp)
+            g = max(gs, key=lambda g: int(np.sum(shapely.contains(g['reg'].buffer(1e-3), P_))))
+            ds = shapely.distance(P_, g['reg'].boundary)
+            ins = shapely.contains(g['reg'].buffer(1e-3), P_)
+            if not ins.all(): E_('pocket ออกนอกเส้นที่สั่งทำ pocket')
             if ds.min() < r - 0.01: E_(f'pocket กินเกินเส้น (ห่าง {ds.min():.3f} < รัศมีดอก {r})')
-            pocket_paths.append(allp); kinds['pocket'] += 1; continue
+            g['paths'].append(allp); kinds['pocket'] += 1; continue
         if yellowM is not None and abs(zmin + cut) < 1e-6:
             dy = shapely.distance(shapely.points(allp), yellowM)
             if float(np.max(np.abs(dy - r))) < 0.01:
@@ -247,8 +254,9 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
             if zp >= tab_z - 1e-9: continue
             nt = sum(1 for m in c if (m[1], m[2]) == (m[4], m[5]) and m[6] > m[3] and abs(m[6] - tab_z) < 1e-6 and abs(m[3] - zp) < 1e-9)
             if nt < 2: E_(f'เส้นเหลืองที่ {np.round(s_.coords[0], 1)} มี tab {nt} จุดในรอบ Z{zp} (ต้อง ≥ 2)')
-    if blue_reg is not None:
-        if not pocket_paths: E_('มีเส้นน้ำเงินแต่ไม่มีทางเดิน pocket')
+    for g in PG:
+        blue_reg, pocket_paths = g['reg'], g['paths']
+        if not pocket_paths: E_(f'มีเส้น pocket (ลึก {g["d"]:g}) แต่ไม่มีทางเดิน pocket')
         else:
             # coverage on a grid (no buffer/union of tool paths: GEOS in Pyodide can crash with TopologyException)
             segs = [np.stack([p[:-1], p[1:]], 1) for p in pocket_paths if len(p) > 1]

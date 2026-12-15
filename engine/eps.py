@@ -296,13 +296,14 @@ def _sheet(subs, lo, hi):
                                      dict(v='intabs', t='ตัดใน (เหมือนเส้นเหลือง)', tabs=True),
                                      dict(v='purple', t='ตัดกลางเส้น (เหมือนเส้นม่วง)', tabs=True),
                                      dict(v='groove', t='เซาะร่องตามเส้น', depth=True),
-                                     dict(v='skip', t='ไม่ตัด (ทำแยกแผ่น)')]))
+                                     dict(v='pocket', t='กัดเป็นแอ่ง (pocket เหมือนเส้นน้ำเงิน)', depth=1.3),
+                                     dict(v='skip', t='ไม่ตัดเส้นนี้ (ข้าม)')]))
     for k, v in other_open.items():
         ask.append(dict(id='open:' + k, color=k, open=True,
                         text=f'พบเส้นเปิดสี {k} {v} เส้น แอพพลิเคชั่นไม่รู้ว่าเป็นคำสั่งอะไร — จะให้ทำอย่างไร?',
                         options=[dict(v='groove', t='เซาะร่องตามเส้น', depth=True),
                                  dict(v='purple', t='ตัดทะลุกลางเส้น (เหมือนเส้นม่วง)', tabs=True),
-                                 dict(v='skip', t='ไม่ตัด')]))
+                                 dict(v='skip', t='ไม่ตัดเส้นนี้ (ข้าม)')]))
     if red_body and kinds.get('R45'):
         # black line counts as a chamfer only if it runs along a part edge (arrows / marks stay uncut)
         import shapely

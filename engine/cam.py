@@ -155,7 +155,7 @@ def classify(items):
             if it['kind'] != k: continue
             if np.sum(np.linalg.norm(np.diff(it['pts'], axis=0), axis=1)) < 0.05:
                 warn.append(f'micro {k}'); continue
-            feats[k].append(dict(pts=it['pts'], closed=it['closed'], part=it.get('part'), tabs=it.get('tabs'), kd=it.get('kd')))
+            feats[k].append(dict(pts=it['pts'], closed=it['closed'], part=it.get('part'), tabs=it.get('tabs'), kd=it.get('kd'), pd=it.get('pd')))
     return feats, warn
 
 # ---------------------------------------------------------------- toolpath building
@@ -370,10 +370,14 @@ def build_job(feats, job, thick, tabs=None, kerf_depth=None, pocket_depth=None, 
         TP.append(dict(name='DRILL', kind='drill', depth=cut, levels=[-cut], paths=paths))
     # 2 pocket
     if feats['POCKET']:
-        paths = pocket_paths(feats['POCKET'], r, warn)
-        paths, pos = order_greedy(paths, pos)
-        pd = POCKET_DEPTH if pocket_depth is None else round(float(pocket_depth), 3)
-        TP.append(dict(name='POCKET', kind='pocket', depth=pd, levels=depth_levels(pd, tool['pass_depth']), paths=paths))
+        pd0 = POCKET_DEPTH if pocket_depth is None else round(float(pocket_depth), 3)
+        groups = {}
+        for f in feats['POCKET']:
+            groups.setdefault(round(f['pd'], 3) if f.get('pd') is not None else pd0, []).append(f)
+        for pd in sorted(groups):
+            paths = pocket_paths(groups[pd], r, warn)
+            paths, pos = order_greedy(paths, pos)
+            TP.append(dict(name='POCKET', kind='pocket', depth=pd, levels=depth_levels(pd, tool['pass_depth']), paths=paths))
     # 3 label groove 0.3
     if feats['LABEL']:
         paths = [dict(pts=f['pts'], closed=f['closed'], src=f) for f in feats['LABEL']]
