@@ -192,7 +192,7 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
         if ds.max() > r + 0.01 or ds.min() < r - 0.01:
             E_(f'ทางเดินที่ {ci}: ห่างเส้น {ds.min():.3f}..{ds.max():.3f} มม. (ควร = {r})')
         cl = LineString(allp)
-        for j in tree.query(cl.buffer(r)):
+        for j in tree.query(cl, predicate='dwithin', distance=r):   # no line buffer: GEOS in Pyodide can crash on it
             if circ[j] is not None and circ[j][1] <= 1.26: continue      # small holes are drilled through anyway
             dj = cl.distance(lstr[j])
             if dj < r - 0.01:
@@ -249,8 +249,20 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
     if blue_reg is not None:
         if not pocket_paths: E_('มีเส้นน้ำเงินแต่ไม่มีทางเดิน pocket')
         else:
-            cov = shapely.union_all([LineString(p).buffer(r, quad_segs=16) for p in pocket_paths if len(p) > 1])
-            left = blue_reg.difference(cov).area
+            # coverage on a grid (no buffer/union of tool paths: GEOS in Pyodide can crash with TopologyException)
+            segs = [np.stack([p[:-1], p[1:]], 1) for p in pocket_paths if len(p) > 1]
+            segs = np.concatenate(segs) if segs else np.zeros((0, 2, 2))
+            segs = segs[np.linalg.norm(segs[:, 1] - segs[:, 0], axis=1) > 1e-9]
+            bx0, by0, bx1, by1 = blue_reg.bounds
+            h = max(0.25, math.sqrt((bx1 - bx0) * (by1 - by0) / 400000))
+            X, Y = np.meshgrid(np.arange(bx0 + h / 2, bx1, h), np.arange(by0 + h / 2, by1, h))
+            X = X.ravel(); Y = Y.ravel(); ins = shapely.contains_xy(blue_reg, X, Y)
+            left = 0.0
+            if ins.any() and len(segs):
+                st = STRtree(shapely.linestrings(segs))
+                _, dist = st.query_nearest(shapely.points(X[ins], Y[ins]), return_distance=True, all_matches=False)
+                left = float(np.sum(dist > r + 1e-3)) * h * h
+            elif ins.any(): left = blue_reg.area
             if left > max(0.5, 0.01 * blue_reg.area): E_(f'pocket ยังเหลือเนื้อไม้ {left:.2f} ตร.มม.')
     allcut = [LineString([[m[1], m[2]], [m[4], m[5]]]) for c in C for m in c if (m[1], m[2]) != (m[4], m[5]) and m[6] >= -max([thick - 2] + list(kdeps)) - 1e-6]
     if (lab or kerf) and allcut:

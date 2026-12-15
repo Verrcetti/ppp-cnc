@@ -20,12 +20,21 @@ function boot(v) {
   })();
   return ready;
 }
+let lastName = null;   // the open file stays in /in.eps; after a crash we reload Python and reopen it
+async function recover(v) {
+  ready = null; py = null;
+  const data = lastData;
+  await boot(v);
+  if (data) { py.FS.writeFile('/in.eps', data); py.globals.set('NAME', lastName); py.runPython('app.open_eps(open("/in.eps","rb").read(), NAME)'); }
+}
+let lastData = null;
 onmessage = async (e) => {
   const m = e.data;
   try {
     await boot(m.v || '');
     if (m.t === 'open') {
-      py.FS.writeFile('/in.eps', new Uint8Array(m.buf));
+      lastData = new Uint8Array(m.buf); lastName = m.name;
+      py.FS.writeFile('/in.eps', lastData);
       py.globals.set('NAME', m.name);
       postMessage({ t: 'opened', id: m.id, res: JSON.parse(py.runPython('app.open_eps(open("/in.eps","rb").read(), NAME)')) });
     } else if (m.t === 'make') {
@@ -34,6 +43,12 @@ onmessage = async (e) => {
       postMessage({ t: 'made', id: m.id, index: m.index, res: JSON.parse(s) });
     }
   } catch (err) {
-    postMessage({ t: 'error', id: m.id, msg: String(err && err.message || err) });
+    let msg = String(err && err.message || err);
+    if (err && (err.pyodide_fatal_error || /fatal|CppException/i.test(msg))) {
+      // a crash inside the geometry library kills Python: start it again so the other sheets still work
+      msg = 'เครื่องคำนวณขัดข้องที่แผ่นนี้ (' + msg.slice(0, 120) + ') — โหลดเครื่องคำนวณใหม่แล้ว ส่งไฟล์ EPS นี้ให้ผู้ดูแลแอพพลิเคชั่นตรวจ';
+      try { await recover(m.v || ''); } catch (e2) { msg += ' · โหลดใหม่ไม่สำเร็จ ปิดแล้วเปิดแอพพลิเคชั่นใหม่'; }
+    }
+    postMessage({ t: 'error', id: m.id, msg });
   }
 };
