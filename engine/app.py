@@ -76,30 +76,53 @@ def preview_data(items, TP, meta, moves, tool, W, H, thick, frames=None):
 
 SAFE_Z = 6.0
 
-def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None):
+def _ans(a):
+    if a is None: return None
+    if isinstance(a, str): return dict(v=a)
+    return a
+
+def clamp_depth(d, t):
+    """groove depth: at least 0.5, at most thickness - 1 (company rule 15/12/2569)"""
+    return round(max(0.5, min(float(d), t - 1.0)), 2)
+
+def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None, kerf_depth=None):
     answers = answers or {}
-    how = {q['color']: answers.get(q['id'], 'cut') for q in sh.get('ask', [])}
-    if any(v != 'cut' for v in how.values()):
-        items = []
-        for it in sh['items']:
-            v = how.get(it['rgb']) if it['kind'] == 'BODY' else None
-            if v == 'skip': continue
-            if v == 'intabs': it = dict(it, kind='INTABS')
-            elif v == 'purple': it = dict(it, kind='PURPLE')
-            items.append(it)
-        sh = dict(sh, items=items)
     w = wood or (None if multi else info['wood']) or sh['wood']
     if w is None: raise ValueError(f'แผ่น {sh["index"]}: ไม่รู้ชนิดไม้ (สีชิ้นงาน {sh["body_rgb"]}) — เลือกชนิดไม้เอง')
     t = float(thick) if thick else WOODS.get(w, sh['thick'])
+    notes = list(sh['notes'])
+    kd_def = round(t - 2.0, 2)
+    if kerf_depth not in (None, ''):
+        kd_def = clamp_depth(kerf_depth, t)
+        if abs(kd_def - float(kerf_depth)) > 1e-6:
+            notes.append(f'ความลึกร่อง {float(kerf_depth):g} มม. เกินที่ทำได้ (ไม้หนา {t:g} − 1 = {t - 1:g}) — ใช้ {kd_def:g} มม.')
+    how = {}
+    for q in sh.get('ask', []):
+        a = _ans(answers.get(q['id'])) or dict(v='skip' if q.get('open') else 'cut')
+        how[(q['color'], bool(q.get('open')))] = a
+    items = []
+    for it in sh['items']:
+        if it['kind'] == 'BODY': a = how.get((it['rgb'], False))
+        elif it['kind'] == 'OTHER': a = how.get((it['rgb'], True)) or dict(v='skip')
+        else: a = None
+        if a is None: items.append(it); continue
+        v = a.get('v')
+        if v == 'skip': continue
+        tb = a.get('tabs')
+        if v == 'groove':
+            d0 = float(a.get('d')) if a.get('d') not in (None, '') else t - 2.0
+            d = clamp_depth(d0, t)
+            if abs(d - d0) > 1e-6 and not any(n.startswith(f'ร่องสี {it["rgb"]}') for n in notes):
+                notes.append(f'ร่องสี {it["rgb"]} ลึก {d0:g} มม. ใช้ไม่ได้ (ต้อง 0.5 ถึง ไม้หนา − 1 = {t - 1:g}) — ใช้ {d:g} มม.')
+            it = dict(it, kind='KERF', kd=d)
+        elif v == 'intabs': it = dict(it, kind='INTABS', tabs=True if tb is None else bool(tb))
+        elif v == 'purple': it = dict(it, kind='PURPLE', tabs=True if tb is None else bool(tb))
+        elif it['kind'] == 'OTHER': continue
+        else: it = dict(it, tabs=bool(tb))
+        items.append(it)
+    sh = dict(sh, items=items)
     nb = None if multi else (info['bit'] if info['bit'] in ('2.5MM', '3MM') else None)
     b = bit or nb or bit_for(t)
-    notes = list(sh['notes'])
-    if not multi and info['wood'] and sh['wood'] and info['wood'] != sh['wood']:
-        notes.append(f'ชื่อไฟล์บอก {info["wood"]} แต่สีชิ้นงานเป็นของ {sh["wood"]} — ใช้ {w}')
-    if not multi and info['bit'] and info['bit'] not in (b,):
-        notes.append(f'ชื่อไฟล์บอกดอก {info["bit"]} แต่ใช้ {b}')
-    if sh['nframes'] > 1:
-        notes.append(f'แผ่นนี้คือแผ่นเศษ {sh["nframes"]} แผ่นต่อกัน ทำเป็นงานเดียว ขนาด {sh["W"]:g}×{sh["H"]:g} (มุมซ้ายล่างของแผ่นล่างสุด = 0,0)')
     feats, warn = cam.classify(sh['items'])
     jobs = (['R45'] if feats['R45'] else []) + [b]
     if not multi and info['r45'] and not feats['R45']:
@@ -108,10 +131,10 @@ def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None):
     inf = dict(info, no=no)
     files = []
     for idx, job in enumerate(jobs):
-        TP, w2, tool = cam.build_job(feats, job, t)
+        TP, w2, tool = cam.build_job(feats, job, t, kerf_depth=kd_def)
         txt, meta, moves = cam.write_tap(TP, tool)
         res = check.check(sh['items'], txt, sh['W'], sh['H'], t, job, tool['dia'], tool['pass_depth'],
-                          tab_thick=cam.TAB_THICK, pocket_depth=cam.POCKET_DEPTH)
+                          tab_thick=cam.TAB_THICK, pocket_depth=cam.POCKET_DEPTH, kerf_depth=kd_def)
         name = out_name(inf, w, job, len(jobs), idx)
         files.append(dict(name=name + '.tap', job=job, tap=txt, ok=not res['errors'], errors=res['errors'],
                           notes=res['notes'], warn=[x for x in warn + w2 if not x.startswith('micro')],
@@ -119,7 +142,7 @@ def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None):
                           toolpaths=[dict(name=m['name'], kind=m['kind'], n=m['n'], levels=m['levels']) for m in meta],
                           kinds=res.get('kinds', {}), lines=txt.count('\n'),
                           preview=preview_data(sh['items'], TP, meta, moves, tool, sh['W'], sh['H'], t, sh['frames'])))
-    return dict(index=sh['index'], W=sh['W'], H=sh['H'], wood=w, thick=t, bit=b, body=sh['body_rgb'], kinds=sh['kinds'],
+    return dict(index=sh['index'], W=sh['W'], H=sh['H'], wood=w, thick=t, bit=b, kerf_depth=kd_def, body=sh['body_rgb'], kinds=sh['kinds'],
                 notes=notes, files=files)
 
 def run(data, fname, opts=None):
@@ -133,7 +156,7 @@ def run(data, fname, opts=None):
         if sh.get('empty'):
             out.append(dict(index=sh['index'], W=sh['W'], H=sh['H'], empty=True, notes=sh['notes'], files=[])); continue
         o = opts.get(str(sh['index'])) or opts.get(sh['index']) or {}
-        out.append(run_sheet(sh, info, multi, o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers')))
+        out.append(run_sheet(sh, info, multi, o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers'), o.get('kerf_depth')))
     return dict(info=info, multi=multi, sheets=out)
 
 _STATE = {}
@@ -163,7 +186,7 @@ def make(index, opts_json='{}'):
     try:
         o = json.loads(opts_json or '{}')
         sh = _STATE['sheets'][int(index) - 1]
-        r = run_sheet(sh, _STATE['info'], _STATE['multi'], o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers'))
+        r = run_sheet(sh, _STATE['info'], _STATE['multi'], o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers'), o.get('kerf_depth'))
         return json.dumps(dict(ok=True, **r), ensure_ascii=False, separators=(',', ':'))
     except ValueError as e:
         return json.dumps(dict(ok=False, error=str(e)), ensure_ascii=False)

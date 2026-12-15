@@ -251,7 +251,7 @@ def _sheet(subs, lo, hi):
     wood, thick = guess_wood(body)
     items = []; kinds = {}
     red_body = is_red(body)
-    other_closed = {}
+    other_closed = {}; other_open = {}
     for rgb, closed, p, raw in subs:
         if rgb is not None and near(rgb, body, 0.01): kind = 'BODY'
         elif rgb is not None and near(rgb, LABEL_RGB): kind = 'LABEL'
@@ -264,7 +264,9 @@ def _sheet(subs, lo, hi):
         elif closed:
             kind = 'BODY'                      # closed loop in another colour = still a part / hole of this sheet
             k = hexrgb(rgb); other_closed[k] = other_closed.get(k, 0) + 1
-        else: kind = 'OTHER'
+        else:
+            kind = 'OTHER'
+            if rgb is not None: k = hexrgb(rgb); other_open[k] = other_open.get(k, 0) + 1
         mm = (p - [fx0, fy0]) * PT
         it = dict(kind=kind, pts=mm, closed=bool(closed), circle=None, rgb=hexrgb(rgb) if rgb else None,
                   raw=[(q[0],) + tuple((v - (fx0 if i % 2 == 0 else fy0)) * PT for i, v in enumerate(q[1:])) for q in raw])
@@ -290,12 +292,17 @@ def _sheet(subs, lo, hi):
                             text=f'พบเส้นปิดสี {k}' + (f' ({w})' if w else '') + f' {parts} ชิ้น' +
                                  (f' + รูเล็ก {len(holes)} รู' if holes else '') + f' ในแผ่นสี {hexrgb(body)}' + (f' ({bw})' if bw else '') +
                                  ' — จะให้ทำอย่างไร?',
-                            options=[dict(v='cut', t='ตัดเป็นชิ้นงาน (นอก/ใน อัตโนมัติ)'),
-                                     dict(v='intabs', t='ตัดใน + tab (เหมือนเส้นเหลือง)'),
-                                     dict(v='purple', t='ตัดกลางเส้น + tab (เหมือนเส้นม่วง)'),
+                            options=[dict(v='cut', t='ตัดเป็นชิ้นงาน (นอก/ใน อัตโนมัติ)', tabs=False),
+                                     dict(v='intabs', t='ตัดใน (เหมือนเส้นเหลือง)', tabs=True),
+                                     dict(v='purple', t='ตัดกลางเส้น (เหมือนเส้นม่วง)', tabs=True),
+                                     dict(v='groove', t='เซาะร่องตามเส้น', depth=True),
                                      dict(v='skip', t='ไม่ตัด (ทำแยกแผ่น)')]))
-    if kinds.get('OTHER'):
-        notes.append(f'มีเส้นเปิดสีอื่น {kinds["OTHER"]} เส้น (ไม่รู้ว่าเป็นคำสั่งอะไร ไม่ตัด)')
+    for k, v in other_open.items():
+        ask.append(dict(id='open:' + k, color=k, open=True,
+                        text=f'พบเส้นเปิดสี {k} {v} เส้น แอพพลิเคชั่นไม่รู้ว่าเป็นคำสั่งอะไร — จะให้ทำอย่างไร?',
+                        options=[dict(v='groove', t='เซาะร่องตามเส้น', depth=True),
+                                 dict(v='purple', t='ตัดทะลุกลางเส้น (เหมือนเส้นม่วง)', tabs=True),
+                                 dict(v='skip', t='ไม่ตัด')]))
     if red_body and kinds.get('R45'):
         # black line counts as a chamfer only if it runs along a part edge (arrows / marks stay uncut)
         import shapely
@@ -309,7 +316,7 @@ def _sheet(subs, lo, hi):
         if not kinds['R45']: del kinds['R45']
     if kinds.get('BLACK'):
         notes.append(f'มีเส้นสีดำ {kinds["BLACK"]} เส้นในกรอบ เช่น ลูกศร (ไม่ตัด)')
-    items = [it for it in items if it['kind'] not in ('BLACK', 'OTHER')]
+    items = [it for it in items if it['kind'] != 'BLACK']
     return dict(items=items, W=round(W, 3), H=round(H, 3), body_rgb=hexrgb(body), wood=wood, thick=thick,
                 notes=notes, kinds=kinds, empty=False, ask=ask)
 

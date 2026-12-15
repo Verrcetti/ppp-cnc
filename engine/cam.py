@@ -139,7 +139,7 @@ def classify(items):
     feats = {'GUIDE HOLES': [], 'DRILL': [], 'INSIDE': [], 'OUTSIDE': []}
     for it, lv, pg in zip(loops, level, polys):
         c = it.get('circle')
-        f = dict(pts=it['pts'], level=lv, poly=pg, circle=c, part=it.get('part'))
+        f = dict(pts=it['pts'], level=lv, poly=pg, circle=c, part=it.get('part'), tabs=it.get('tabs'))
         if c is not None and 0.4 <= c[2] <= SMALL_R:               # Ø ≤ 2.5: drill at the centre (user rule 11/12/2569)
             feats['DRILL'].append(f)
         elif c is not None and 1.4 <= c[2] <= 1.6:          # Ø3 circle = guide hole, whatever it sits in
@@ -155,7 +155,7 @@ def classify(items):
             if it['kind'] != k: continue
             if np.sum(np.linalg.norm(np.diff(it['pts'], axis=0), axis=1)) < 0.05:
                 warn.append(f'micro {k}'); continue
-            feats[k].append(dict(pts=it['pts'], closed=it['closed'], part=it.get('part')))
+            feats[k].append(dict(pts=it['pts'], closed=it['closed'], part=it.get('part'), tabs=it.get('tabs'), kd=it.get('kd')))
     return feats, warn
 
 # ---------------------------------------------------------------- toolpath building
@@ -314,6 +314,7 @@ def _intabs(feats, TP, tool, r, cut, pos, warn):
     if not paths: return pos
     paths, pos = order_greedy(paths, pos)
     for p in paths:
+        if p['src'].get('tabs') is False: p['tabs'] = []; continue
         p['tabs'] = place_tabs(p['pts'], True, r)
         if len(p['tabs']) < 2: warn.append(f'ช่องเส้นเหลืองวาง tab ได้ {len(p["tabs"])} จุด ใกล้ {np.round(p["pts"][0],1).tolist()}')
     TP.append(dict(name='INSIDE TABS', kind='inside', depth=cut, levels=depth_levels(cut, tool['pass_depth']), paths=paths,
@@ -328,13 +329,14 @@ def _purple(feats, TP, tool, r, cut, pos, warn):
         paths.append(dict(pts=pts, closed=f['closed'], src=f))
     paths, pos = order_greedy(paths, pos)
     for p in paths:
+        if p['src'].get('tabs') is False: p['tabs'] = []; continue
         p['tabs'] = place_tabs(p['pts'], p['closed'], r)
         if len(p['tabs']) < 2: warn.append(f'เส้นม่วงวาง tab ได้ {len(p["tabs"])} จุด ใกล้ {np.round(p["pts"][0],1).tolist()}')
     TP.append(dict(name='PURPLE', kind='on', depth=cut, levels=depth_levels(cut, tool['pass_depth']), paths=paths,
                    tab_z=round(-cut + TAB_THICK, 3)))
     return pos
 
-def build_job(feats, job, thick, tabs=None):
+def build_job(feats, job, thick, tabs=None, kerf_depth=None):
     """job: '2.5MM' | '3MM' | 'R45'. returns list of toolpaths (name, tool, kind, depth, levels, paths)"""
     tool = TOOLS[job]; r = tool['dia'] / 2
     cut = round(thick + 0.4, 3)
@@ -377,11 +379,16 @@ def build_job(feats, job, thick, tabs=None):
         paths, pos = order_greedy(paths, pos)
         TP.append(dict(name='GROOVE', kind='on', depth=0.3, levels=[-0.3], paths=paths))
     # 4 kerf groove: thickness - 2
+    #   (depth chosen in the app, default thickness - 2, never deeper than thickness - 1)
     if feats['KERF']:
-        d = round(thick - 2.0, 3)
-        paths = [dict(pts=f['pts'], closed=f['closed'], src=f) for f in feats['KERF']]
-        paths, pos = order_greedy(paths, pos)
-        TP.append(dict(name='KERF', kind='on', depth=d, levels=depth_levels(d, tool['pass_depth']), paths=paths))
+        kd0 = round(thick - 2.0, 3) if kerf_depth is None else round(float(kerf_depth), 3)
+        groups = {}
+        for f in feats['KERF']:
+            groups.setdefault(round(f['kd'], 3) if f.get('kd') is not None else kd0, []).append(f)
+        for d in sorted(groups):
+            paths = [dict(pts=f['pts'], closed=f['closed'], src=f) for f in groups[d]]
+            paths, pos = order_greedy(paths, pos)
+            TP.append(dict(name='KERF', kind='on', depth=d, levels=depth_levels(d, tool['pass_depth']), paths=paths))
     # 5-7 through cuts from the deepest nesting level out: a part sitting in a cut-out (level 2) is cut
     #     before the cut-out around it (level 1), which is cut before its own part edge (level 0).
     ins, outs = feats['INSIDE'], feats['OUTSIDE']
@@ -400,10 +407,14 @@ def build_job(feats, job, thick, tabs=None):
                     warn.append(f'รูเล็กกว่าดอก ไม่ได้ตัด ที่ X{f["pts"][:,0].mean():.1f} Y{f["pts"][:,1].mean():.1f}')
                 paths += [dict(pts=q, closed=True, src=f) for q in rings]
             paths, pos = order_greedy(paths, pos)
+            for p in paths:
+                if p['src'].get('tabs'):
+                    p['tabs'] = place_tabs(p['pts'], True, r)
+                    if len(p['tabs']) < 2: warn.append(f'ชิ้นที่สั่งใส่ tab วาง tab ได้ {len(p["tabs"])} จุด ใกล้ {np.round(p["pts"][0],1).tolist()}')
             base = 'INSIDE' if side == 'in' else 'OUTSIDE'
             first = 1 if side == 'in' else 0
             TP.append(dict(name=base if lv == first else f'{base} L{lv}', kind='inside' if side == 'in' else 'outside',
-                           depth=cut, levels=depth_levels(cut, tool['pass_depth']), paths=paths))
+                           depth=cut, levels=depth_levels(cut, tool['pass_depth']), paths=paths, tab_z=round(-cut + TAB_THICK, 3)))
     if feats['INTABS'] and not any(t['name'] == 'INSIDE TABS' for t in TP):
         pos = _intabs(feats, TP, tool, r, cut, pos, warn)
     if feats['PURPLE'] and not any(t['name'] == 'PURPLE' for t in TP):

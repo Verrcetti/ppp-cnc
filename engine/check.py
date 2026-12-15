@@ -52,7 +52,7 @@ def _circle(pts):
     c = pts.min(0) + w / 2; R = w.mean() / 2
     return (c, R) if np.abs(np.hypot(*(pts - c).T) - R).max() < max(0.002, 0.01 * R) else None
 
-def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, pocket_depth=1.3):
+def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, pocket_depth=1.3, kerf_depth=None):
     res = dict(errors=[], notes=[])
     E_ = res['errors'].append; N_ = res['notes'].append
     lines, mv, errs = read_tap(tap)
@@ -65,6 +65,17 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
     purpleM = MultiLineString(purple) if purple else None
     yellow = [LineString(it['pts']) for it in by['INTABS'] if it['closed']]
     yellowM = MultiLineString(yellow) if yellow else None
+    pflag = [it.get('tabs') is not False for it in by['PURPLE']]
+    yflag = [it.get('tabs') is not False for it in by['INTABS'] if it['closed']]
+    tabbed = [LineString(it['pts']) for it in by['BODY'] if it['closed'] and it.get('tabs')]
+    tabbedM = MultiLineString(tabbed) if tabbed else None
+    kd0 = round(thick - 2.0, 3) if kerf_depth is None else round(float(kerf_depth), 3)
+    kdeps = {round(it['kd'], 3) if it.get('kd') is not None else kd0 for it in by['KERF']}
+    kzs = set()
+    for d in kdeps:
+        nk = max(1, math.ceil(d / pass_depth - 1e-9)); kzs |= {round(-d * (k + 1) / nk, 3) for k in range(nk)}
+    for d in kdeps:
+        if d > thick - 1 + 1e-6: E_(f'ร่องลึก {d} เกินความหนาไม้ − 1 ({thick - 1:g})')
     # ---- motion safety
     out_of_sheet = 0
     for (g, x, y, z, nx, ny, nz, f, k) in mv:
@@ -77,7 +88,8 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
         if g == 1 and (nx, ny) == (x, y) and nz > z:
             pt = Point(nx, ny)
             ok = abs(nz - tab_z) < 1e-6 and ((purpleM is not None and purpleM.distance(pt) < 0.01) or
-                                              (yellowM is not None and abs(yellowM.distance(pt) - r) < 0.02))
+                                              (yellowM is not None and abs(yellowM.distance(pt) - r) < 0.02) or
+                                              (tabbedM is not None and abs(tabbedM.distance(pt) - r) < 0.02))
             if not ok: E_(f'บรรทัด {k}: ยกดอกขึ้นด้วย G1 ที่ไม่ใช่ tab')
         if not (-0.001 <= nx <= W + 0.001 and -0.001 <= ny <= H + 0.001): out_of_sheet += 1
         if nz < -cut - 1e-9: E_(f'บรรทัด {k}: ลึกเกิน {cut}: {nz}')
@@ -108,6 +120,7 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
     body = by['BODY']
     if any(not it['closed'] for it in body): E_(f'มีเส้นชิ้นงานไม่ปิด {sum(1 for it in body if not it["closed"])} เส้น (ไม่ถูกตัด)')
     loops = [it['pts'] for it in body if it['closed']]
+    body_tabs = [bool(it.get('tabs')) for it in body if it['closed']]
     circ = [_circle(p) for p in loops]
     polys = [Polygon(p).buffer(0) for p in loops]
     areas = [pg.area for pg in polys]
@@ -144,9 +157,8 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
             d = float(np.max(shapely.distance(shapely.points(allp), labM)))
             if d > 0.01: E_(f'ร่องตัวอักษรเลื่อนจากเส้น {d:.3f} มม.')
             kinds['label'] += 1; continue
-        if kerfM is not None and abs(zmin + (thick - 2)) < 1e-6:
-            d = float(np.max(shapely.distance(shapely.points(allp), kerfM)))
-            if d > 0.01: E_(f'ร่องดัดโค้งเลื่อนจากเส้น {d:.3f} มม.')
+        if kerfM is not None and any(abs(zmin - z) < 1e-6 for z in kzs) and \
+                float(np.max(shapely.distance(shapely.points(allp), kerfM))) <= 0.01:
             kinds['kerf'] += 1; continue
         if abs(zmin + pocket_depth) < 1e-6 and blue_reg is not None:
             ds = shapely.distance(shapely.points(allp), blue_reg.boundary)
@@ -164,7 +176,8 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
                 purple_cuts.append(c); purple_ci.add(ci); kinds['purple'] += 1; continue
         if abs(zmin + cut) > 1e-6:
             E_(f'ทางเดินที่ {ci} ลึก {zmin} ไม่ตรงกับคำสั่งใด'); continue
-        zl = sorted({round(m[6], 3) for m in c}, reverse=True)
+        has_tab = any((m[1], m[2]) == (m[4], m[5]) and m[6] > m[3] and abs(m[6] - tab_z) < 1e-6 for m in c)
+        zl = sorted({round(m[6], 3) for m in c} - ({tab_z} if has_tab and tab_z not in levels_expected else set()), reverse=True)
         if zl != levels_expected: E_(f'ทางเดินที่ {ci}: ความลึกแต่ละรอบ {zl} ≠ {levels_expected}')
         P = np.array([[c[0][1], c[0][2]]] + [[m[4], m[5]] for m in c if m[6] == zmin])
         mid = Point(P[len(P) // 2])
@@ -187,7 +200,8 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
         if inside != want_inside: E_(f'ทางเดินที่ {ci}: ตัดผิดฝั่ง (ชั้น {level[best]})')
         a = 0.5 * np.sum(P[:-1, 0] * P[1:, 1] - P[1:, 0] * P[:-1, 1])
         if (want_inside and a < 0) or (not want_inside and a > 0): E_(f'ทางเดินที่ {ci}: ทิศไม่ใช่ climb (นอกตามเข็ม/ในทวนเข็ม)')
-        if np.linalg.norm(P[0] - P[-1]) > 0.002: E_(f'ทางเดินที่ {ci} ไม่ปิด')
+        if np.linalg.norm(P[0] - P[-1]) > 0.002 and not has_tab: E_(f'ทางเดินที่ {ci} ไม่ปิด')
+        if has_tab and not body_tabs[best]: E_(f'ทางเดินที่ {ci}: มี tab แต่ไม่ได้สั่งใส่ tab')
         kinds['inside' if want_inside else 'outside'] += 1
         done[best] = max(done.get(best, -1), ci)
     # ---- coverage
@@ -197,13 +211,14 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
             pass   # the generator already reports holes smaller than the tool
         else:
             E_(f'เส้นชิ้นงานไม่ถูกตัด: {np.round(loops[i][0], 1)} (ชั้น {level[i]})')
-    for s in purple:
+    for s, pf in zip(purple, pflag):
         mid = Point(s.interpolate(0.5, normalized=True))
         hit = [c for c in purple_cuts if MultiLineString([LineString([[m[1], m[2]], [m[4], m[5]]]) for m in c if (m[1], m[2]) != (m[4], m[5])] or [LineString([[0, -1e6], [0, -1e6 + 1]])]).distance(mid) < 0.01]
         if not hit: E_(f'เส้นม่วงไม่ถูกตัด: {np.round(s.coords[0], 1)}'); continue
         zl = sorted({round(m[6], 3) for c in hit for m in c if abs(m[6] - tab_z) > 1e-6}, reverse=True)
         if zl != levels_expected: E_(f'เส้นม่วง: ความลึกแต่ละรอบ {zl} ≠ {levels_expected}')
-        for zp in levels_expected:
+        short = s.length < 4 * (5.0 + tool_dia)          # too short for tabs: the generator warns instead
+        for zp in (levels_expected if pf and not short else []):
             if zp >= tab_z - 1e-9: continue
             ntab = 0
             for c in hit:
@@ -211,7 +226,7 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
                 if min(zs) != zp and not any(abs(m[6] - zp) < 1e-9 for m in c): continue
                 ntab += sum(1 for k, m in enumerate(c) if (m[1], m[2]) == (m[4], m[5]) and m[6] > m[3] and abs(m[6] - tab_z) < 1e-6 and abs(m[3] - zp) < 1e-9)
             if ntab < 2: E_(f'เส้นม่วงที่ {np.round(s.coords[0], 1)} มี tab {ntab} จุดในรอบ Z{zp} (ต้อง ≥ 2)')
-    for s_ in yellow:
+    for s_, yf in zip(yellow, yflag):
         pg = Polygon(s_.coords).buffer(0)
         hit = [c for c in intabs_cuts if pg.contains(Point(c[len(c) // 2][4], c[len(c) // 2][5])) and
                abs(s_.distance(Point(c[len(c) // 2][4], c[len(c) // 2][5])) - r) < 0.02]
@@ -224,7 +239,7 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
         if zl != levels_expected: E_(f'เส้นเหลือง: ความลึกแต่ละรอบ {zl} ≠ {levels_expected}')
         P = np.array([[m[4], m[5]] for m in c if abs(m[6] - min(zl)) < 1e-9])
         if 0.5 * np.sum(P[:-1, 0] * P[1:, 1] - P[1:, 0] * P[:-1, 1]) < 0: E_('เส้นเหลือง: ทิศไม่ใช่ climb (ตัดในต้องทวนเข็ม)')
-        for zp in levels_expected:
+        for zp in (levels_expected if yf else []):
             if zp >= tab_z - 1e-9: continue
             nt = sum(1 for m in c if (m[1], m[2]) == (m[4], m[5]) and m[6] > m[3] and abs(m[6] - tab_z) < 1e-6 and abs(m[3] - zp) < 1e-9)
             if nt < 2: E_(f'เส้นเหลืองที่ {np.round(s_.coords[0], 1)} มี tab {nt} จุดในรอบ Z{zp} (ต้อง ≥ 2)')
@@ -234,7 +249,7 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
             cov = shapely.union_all([LineString(p).buffer(r, quad_segs=16) for p in pocket_paths if len(p) > 1])
             left = blue_reg.difference(cov).area
             if left > max(0.5, 0.01 * blue_reg.area): E_(f'pocket ยังเหลือเนื้อไม้ {left:.2f} ตร.มม.')
-    allcut = [LineString([[m[1], m[2]], [m[4], m[5]]]) for c in C for m in c if (m[1], m[2]) != (m[4], m[5]) and m[6] >= -(thick - 2) - 1e-6]
+    allcut = [LineString([[m[1], m[2]], [m[4], m[5]]]) for c in C for m in c if (m[1], m[2]) != (m[4], m[5]) and m[6] >= -max([thick - 2] + list(kdeps)) - 1e-6]
     if (lab or kerf) and allcut:
         ct = STRtree(allcut)
         for nm, src in (('ตัวอักษร', lab), ('ร่องดัดโค้ง', kerf)):
