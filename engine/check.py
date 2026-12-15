@@ -71,6 +71,9 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
     tabbedM = MultiLineString(tabbed) if tabbed else None
     kd0 = round(thick - 2.0, 3) if kerf_depth is None else round(float(kerf_depth), 3)
     kdeps = {round(it['kd'], 3) if it.get('kd') is not None else kd0 for it in by['KERF']}
+    npk = max(1, math.ceil(pocket_depth / pass_depth - 1e-9))
+    pzs = {round(-pocket_depth * (k + 1) / npk, 3) for k in range(npk)}
+    if pocket_depth > thick - 1 + 1e-6: E_(f'pocket ลึก {pocket_depth} เกินความหนาไม้ − 1 ({thick - 1:g})')
     kzs = set()
     for d in kdeps:
         nk = max(1, math.ceil(d / pass_depth - 1e-9)); kzs |= {round(-d * (k + 1) / nk, 3) for k in range(nk)}
@@ -160,7 +163,7 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
         if kerfM is not None and any(abs(zmin - z) < 1e-6 for z in kzs) and \
                 float(np.max(shapely.distance(shapely.points(allp), kerfM))) <= 0.01:
             kinds['kerf'] += 1; continue
-        if abs(zmin + pocket_depth) < 1e-6 and blue_reg is not None:
+        if any(abs(zmin - z) < 1e-6 for z in pzs) and blue_reg is not None:
             ds = shapely.distance(shapely.points(allp), blue_reg.boundary)
             ins = shapely.contains(blue_reg.buffer(1e-3), shapely.points(allp))
             if not ins.all(): E_('pocket ออกนอกเส้นน้ำเงิน')

@@ -336,7 +336,7 @@ def _purple(feats, TP, tool, r, cut, pos, warn):
                    tab_z=round(-cut + TAB_THICK, 3)))
     return pos
 
-def build_job(feats, job, thick, tabs=None, kerf_depth=None):
+def build_job(feats, job, thick, tabs=None, kerf_depth=None, pocket_depth=None):
     """job: '2.5MM' | '3MM' | 'R45'. returns list of toolpaths (name, tool, kind, depth, levels, paths)"""
     tool = TOOLS[job]; r = tool['dia'] / 2
     cut = round(thick + 0.4, 3)
@@ -372,7 +372,8 @@ def build_job(feats, job, thick, tabs=None, kerf_depth=None):
     if feats['POCKET']:
         paths = pocket_paths(feats['POCKET'], r, warn)
         paths, pos = order_greedy(paths, pos)
-        TP.append(dict(name='POCKET', kind='pocket', depth=POCKET_DEPTH, levels=depth_levels(POCKET_DEPTH, tool['pass_depth']), paths=paths))
+        pd = POCKET_DEPTH if pocket_depth is None else round(float(pocket_depth), 3)
+        TP.append(dict(name='POCKET', kind='pocket', depth=pd, levels=depth_levels(pd, tool['pass_depth']), paths=paths))
     # 3 label groove 0.3
     if feats['LABEL']:
         paths = [dict(pts=f['pts'], closed=f['closed'], src=f) for f in feats['LABEL']]
