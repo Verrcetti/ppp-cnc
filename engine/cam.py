@@ -336,14 +336,14 @@ def _purple(feats, TP, tool, r, cut, pos, warn):
                    tab_z=round(-cut + TAB_THICK, 3)))
     return pos
 
-def build_job(feats, job, thick, tabs=None, kerf_depth=None, pocket_depth=None):
+def build_job(feats, job, thick, tabs=None, kerf_depth=None, pocket_depth=None, r45_depth=None):
     """job: '2.5MM' | '3MM' | 'R45'. returns list of toolpaths (name, tool, kind, depth, levels, paths)"""
     tool = TOOLS[job]; r = tool['dia'] / 2
     cut = round(thick + 0.4, 3)
     TP = []; warn = []
     pos = np.array([0.0, 0.0])
     if job == 'R45':
-        d = round(thick - 1.2, 3)
+        d = round(thick - 1.2, 3) if r45_depth is None else round(float(r45_depth), 3)
         paths = [dict(pts=f['pts'], closed=f['closed'], src=f) for f in feats['R45']]
         paths, pos = order_greedy(paths, pos)
         TP.append(dict(name='R45', kind='on', depth=d, levels=depth_levels(d, tool['pass_depth']), paths=paths))

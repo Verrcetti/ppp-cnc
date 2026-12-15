@@ -52,7 +52,7 @@ def _circle(pts):
     c = pts.min(0) + w / 2; R = w.mean() / 2
     return (c, R) if np.abs(np.hypot(*(pts - c).T) - R).max() < max(0.002, 0.01 * R) else None
 
-def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, pocket_depth=1.3, kerf_depth=None):
+def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, pocket_depth=1.3, kerf_depth=None, r45_depth=None):
     res = dict(errors=[], notes=[])
     E_ = res['errors'].append; N_ = res['notes'].append
     lines, mv, errs = read_tap(tap)
@@ -103,7 +103,7 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
         ref = [LineString(it['pts']) for it in by['R45']]
         if not ref: E_('ไฟล์ R45 แต่ในแบบไม่มีเส้น R45'); return res
         refL = MultiLineString(ref)
-        d45 = round(thick - 1.2, 3); n45 = max(1, math.ceil(d45 / pass_depth - 1e-9))
+        d45 = round(thick - 1.2, 3) if r45_depth is None else round(float(r45_depth), 3); n45 = max(1, math.ceil(d45 / pass_depth - 1e-9))
         lv45 = [round(-d45 * (k + 1) / n45, 3) for k in range(n45)]
         seen = set()
         for c in C:
@@ -111,12 +111,13 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
             d = float(np.max(shapely.distance(shapely.points(P), refL)))
             if d > 0.01: E_(f'ทางเดิน R45 ห่างจากเส้น R45 {d:.3f} มม.')
             for z in {round(m[6], 3) for m in c}:
-                if z not in lv45: E_(f'ความลึก R45 {z} ไม่ตรงกับรอบที่ควรเป็น {lv45} (ความหนา − 1.2 แบ่ง {n45} รอบ)'); break
+                if z not in lv45: E_(f'ความลึก R45 {z} ไม่ตรงกับรอบที่ควรเป็น {lv45} (ลึก {d45} แบ่ง {n45} รอบ)'); break
                 seen.add(z)
         if seen and sorted(seen, reverse=True) != lv45: E_(f'R45 ลงไม่ครบทุกรอบ: {sorted(seen, reverse=True)} ≠ {lv45}')
         allseg = MultiLineString([LineString([[m[1], m[2]], [m[4], m[5]]]) for c in C for m in c if (m[1], m[2]) != (m[4], m[5]) and abs(m[6] - lv45[-1]) < 1e-6])
         gap = max(allseg.distance(Point(q)) for s in ref for q in np.array(s.coords)[::max(1, len(s.coords) // 30)])
         if gap > 0.01: E_(f'เส้น R45 ตัดไม่ครบที่ความลึกสุด (ขาด {gap:.3f} มม.)')
+        if d45 > thick - 1 + 1e-6: E_(f'R45 ลึก {d45} เกินความหนาไม้ − 1 ({thick - 1:g})')
         res['kinds'] = {'R45': len(C)}
         return res
     # ---- source loops (independent of the generator)

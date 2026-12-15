@@ -85,7 +85,7 @@ def clamp_depth(d, t):
     """groove depth: at least 0.5, at most thickness - 1 (company rule 15/12/2569)"""
     return round(max(0.5, min(float(d), t - 1.0)), 2)
 
-def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None, kerf_depth=None, pocket_depth=None):
+def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None, kerf_depth=None, pocket_depth=None, r45_depth=None):
     answers = answers or {}
     w = wood or (None if multi else info['wood']) or sh['wood']
     if w is None: raise ValueError(f'แผ่น {sh["index"]}: ไม่รู้ชนิดไม้ (สีชิ้นงาน {sh["body_rgb"]}) — เลือกชนิดไม้เอง')
@@ -101,6 +101,11 @@ def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None, ke
         pd_def = clamp_depth(pocket_depth, t)
         if abs(pd_def - float(pocket_depth)) > 1e-6:
             notes.append(f'ความลึก pocket {float(pocket_depth):g} มม. ใช้ไม่ได้ (ต้อง 0.5 ถึง ไม้หนา − 1 = {t - 1:g}) — ใช้ {pd_def:g} มม.')
+    r45_def = round(t - 1.2, 2)
+    if r45_depth not in (None, ''):
+        r45_def = clamp_depth(r45_depth, t)
+        if abs(r45_def - float(r45_depth)) > 1e-6:
+            notes.append(f'ความลึก R45 {float(r45_depth):g} มม. ใช้ไม่ได้ (ต้อง 0.5 ถึง ไม้หนา − 1 = {t - 1:g}) — ใช้ {r45_def:g} มม.')
     how = {}
     for q in sh.get('ask', []):
         a = _ans(answers.get(q['id'])) or dict(v='skip' if q.get('open') else 'cut')
@@ -136,10 +141,10 @@ def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None, ke
     inf = dict(info, no=no)
     files = []
     for idx, job in enumerate(jobs):
-        TP, w2, tool = cam.build_job(feats, job, t, kerf_depth=kd_def, pocket_depth=pd_def)
+        TP, w2, tool = cam.build_job(feats, job, t, kerf_depth=kd_def, pocket_depth=pd_def, r45_depth=r45_def)
         txt, meta, moves = cam.write_tap(TP, tool)
         res = check.check(sh['items'], txt, sh['W'], sh['H'], t, job, tool['dia'], tool['pass_depth'],
-                          tab_thick=cam.TAB_THICK, pocket_depth=pd_def, kerf_depth=kd_def)
+                          tab_thick=cam.TAB_THICK, pocket_depth=pd_def, kerf_depth=kd_def, r45_depth=r45_def)
         name = out_name(inf, w, job, len(jobs), idx)
         files.append(dict(name=name + '.tap', job=job, tap=txt, ok=not res['errors'], errors=res['errors'],
                           notes=res['notes'], warn=[x for x in warn + w2 if not x.startswith('micro')],
@@ -147,7 +152,7 @@ def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None, ke
                           toolpaths=[dict(name=m['name'], kind=m['kind'], n=m['n'], levels=m['levels']) for m in meta],
                           kinds=res.get('kinds', {}), lines=txt.count('\n'),
                           preview=preview_data(sh['items'], TP, meta, moves, tool, sh['W'], sh['H'], t, sh['frames'])))
-    return dict(index=sh['index'], W=sh['W'], H=sh['H'], wood=w, thick=t, bit=b, kerf_depth=kd_def, pocket_depth=pd_def, body=sh['body_rgb'], kinds=sh['kinds'],
+    return dict(index=sh['index'], W=sh['W'], H=sh['H'], wood=w, thick=t, bit=b, kerf_depth=kd_def, pocket_depth=pd_def, r45_depth=r45_def, body=sh['body_rgb'], kinds=sh['kinds'],
                 notes=notes, files=files)
 
 def run(data, fname, opts=None):
@@ -161,7 +166,7 @@ def run(data, fname, opts=None):
         if sh.get('empty'):
             out.append(dict(index=sh['index'], W=sh['W'], H=sh['H'], empty=True, notes=sh['notes'], files=[])); continue
         o = opts.get(str(sh['index'])) or opts.get(sh['index']) or {}
-        out.append(run_sheet(sh, info, multi, o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers'), o.get('kerf_depth'), o.get('pocket_depth')))
+        out.append(run_sheet(sh, info, multi, o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers'), o.get('kerf_depth'), o.get('pocket_depth'), o.get('r45_depth')))
     return dict(info=info, multi=multi, sheets=out)
 
 _STATE = {}
@@ -191,7 +196,7 @@ def make(index, opts_json='{}'):
     try:
         o = json.loads(opts_json or '{}')
         sh = _STATE['sheets'][int(index) - 1]
-        r = run_sheet(sh, _STATE['info'], _STATE['multi'], o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers'), o.get('kerf_depth'), o.get('pocket_depth'))
+        r = run_sheet(sh, _STATE['info'], _STATE['multi'], o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers'), o.get('kerf_depth'), o.get('pocket_depth'), o.get('r45_depth'))
         return json.dumps(dict(ok=True, **r), ensure_ascii=False, separators=(',', ':'))
     except ValueError as e:
         return json.dumps(dict(ok=False, error=str(e)), ensure_ascii=False)
