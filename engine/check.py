@@ -148,7 +148,7 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
     labM = MultiLineString(lab) if lab else None; kerfM = MultiLineString(kerf) if kerf else None
     npass = max(1, math.ceil(cut / pass_depth - 1e-9))
     levels_expected = [round(-cut * (k + 1) / npass, 3) for k in range(npass)]
-    done = {}; kinds = collections.Counter(); purple_cuts = []; purple_ci = set(); intabs_cuts = []
+    done = {}; kinds = collections.Counter(); purple_cuts = []; purple_ci = set(); intabs_cuts = []; tabbed_ci = []
     for ci, c in enumerate(C):
         zmin = min(m[6] for m in c)
         allp = np.array([[c[0][1], c[0][2]]] + [[m[4], m[5]] for m in c])
@@ -180,11 +180,11 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
         if yellowM is not None and abs(zmin + cut) < 1e-6:
             dy = shapely.distance(shapely.points(allp), yellowM)
             if float(np.max(np.abs(dy - r))) < 0.01:
-                intabs_cuts.append(c); kinds['inside_tabs'] += 1; continue
+                intabs_cuts.append(c); tabbed_ci.append((ci, allp)); kinds['inside_tabs'] += 1; continue
         if purpleM is not None and zmin < -0.3 - 1e-6:
             dpur = shapely.distance(shapely.points(allp), purpleM)
             if float(dpur.max()) < 0.01:
-                purple_cuts.append(c); purple_ci.add(ci); kinds['purple'] += 1; continue
+                purple_cuts.append(c); purple_ci.add(ci); tabbed_ci.append((ci, allp)); kinds['purple'] += 1; continue
         if abs(zmin + cut) > 1e-6:
             E_(f'ทางเดินที่ {ci} ลึก {zmin} ไม่ตรงกับคำสั่งใด'); continue
         has_tab = any((m[1], m[2]) == (m[4], m[5]) and m[6] > m[3] and abs(m[6] - tab_z) < 1e-6 for m in c)
@@ -288,7 +288,14 @@ def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, poc
         for j, cj in done.items():
             if i != j and areas[j] > areas[i] and polys[j].contains(Point(loops[i][0])) and ci > cj:
                 E_(f'ตัดเส้นนอกก่อนเส้นใน ที่ {np.round(loops[i][0], 1)}')
-    gh = {ci for i, ci in done.items() if circ[i] is not None and abs(circ[i][1] - 1.5) < 0.1}
+    # purple / yellow lines must be cut while their part is still held by its edge
+    for ci, allp in tabbed_ci:
+        q = Point(allp[len(allp) // 2])
+        for i, cj in done.items():
+            if level[i] % 2 == 0 and cj < ci and polys[i].contains(q):
+                E_(f'ตัดกลางเส้น/ช่องเส้นเหลือง ที่ {np.round(allp[0], 1)} หลังชิ้นงานถูกตัดขาดแล้ว'); break
+    drills = {ci for ci, c in enumerate(C) if all((m[1], m[2]) == (m[4], m[5]) for m in c)}   # small holes do not free a part
+    gh = {ci for i, ci in done.items() if circ[i] is not None and abs(circ[i][1] - 1.5) < 0.1} | drills
     first_full = min([ci for ci, c in enumerate(C) if abs(min(m[6] for m in c) + cut) < 1e-6 and ci not in gh] or [10 ** 9])
     last_groove = max([ci for ci, c in enumerate(C) if min(m[6] for m in c) > -cut + 1e-6 and ci not in purple_ci] or [-1])
     if last_groove > first_full: E_('มีร่อง/pocket ที่ตัดหลังการตัดทะลุ')

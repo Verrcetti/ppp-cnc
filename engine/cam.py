@@ -302,10 +302,10 @@ def place_tabs(pts, closed, r):
     chosen = [c for c in chosen if span < c < L - span]
     return sorted((round(c - span / 2, 4), round(c + span / 2, 4)) for c in chosen)
 
-def _intabs(feats, TP, tool, r, cut, pos, warn):
+def _intabs(feats, TP, tool, r, cut, pos, warn, only=None):
     """yellow closed lines inside a part: inside cut (offset in, CCW climb) that keeps tabs (user rule 11/12/2569)"""
     paths = []
-    for f in feats['INTABS']:
+    for f in (feats['INTABS'] if only is None else only):
         if not f['closed']:
             warn.append(f'เส้นเหลืองไม่ปิด ไม่ได้ตัด ใกล้ {np.round(f["pts"][0],1).tolist()}'); continue
         rings = offset_loop(f['pts'], r, 'in')
@@ -321,9 +321,9 @@ def _intabs(feats, TP, tool, r, cut, pos, warn):
                    tab_z=round(-cut + TAB_THICK, 3)))
     return pos
 
-def _purple(feats, TP, tool, r, cut, pos, warn):
+def _purple(feats, TP, tool, r, cut, pos, warn, only=None):
     paths = []
-    for f in feats['PURPLE']:
+    for f in (feats['PURPLE'] if only is None else only):
         pts = f['pts']
         if f['closed'] and signed_area(pts) > 0: pts = pts[::-1]          # Cut2D: closed On = CW
         paths.append(dict(pts=pts, closed=f['closed'], src=f))
@@ -398,13 +398,23 @@ def build_job(feats, job, thick, tabs=None, kerf_depth=None, pocket_depth=None, 
     #     before the cut-out around it (level 1), which is cut before its own part edge (level 0).
     ins, outs = feats['INSIDE'], feats['OUTSIDE']
     levels = sorted({f['level'] for f in ins} | {f['level'] for f in outs}, reverse=True)
+    # yellow / purple lines are cut while their part is still held: just before the edge of the part they sit in
+    #   (a part inside another part's cut-out is cut free at its own, deeper level — user report 17/12/2569)
+    def home(f):
+        from shapely.geometry import Point
+        q = Point(np.asarray(f['pts'])[len(f['pts']) // 2])
+        lv = [o['level'] for o in outs if o['poly'].contains(q)]
+        return max(lv) if lv else None
+    hom = {id(f): home(f) for k in ('INTABS', 'PURPLE') for f in feats[k]}
     for lv in levels:
         for side in ('in', 'out'):
             src = [f for f in (ins if side == 'in' else outs) if f['level'] == lv]
             if not src: continue
-            if side == 'out' and lv == min(levels):
-                if feats['INTABS']: pos = _intabs(feats, TP, tool, r, cut, pos, warn)
-                if feats['PURPLE']: pos = _purple(feats, TP, tool, r, cut, pos, warn)
+            if side == 'out':
+                yt = [f for f in feats['INTABS'] if hom[id(f)] == lv]
+                pu = [f for f in feats['PURPLE'] if hom[id(f)] == lv]
+                if yt: pos = _intabs(feats, TP, tool, r, cut, pos, warn, yt)
+                if pu: pos = _purple(feats, TP, tool, r, cut, pos, warn, pu)
             paths = []
             for f in src:
                 rings = offset_loop(f['pts'], r, side)
@@ -420,10 +430,10 @@ def build_job(feats, job, thick, tabs=None, kerf_depth=None, pocket_depth=None, 
             first = 1 if side == 'in' else 0
             TP.append(dict(name=base if lv == first else f'{base} L{lv}', kind='inside' if side == 'in' else 'outside',
                            depth=cut, levels=depth_levels(cut, tool['pass_depth']), paths=paths, tab_z=round(-cut + TAB_THICK, 3)))
-    if feats['INTABS'] and not any(t['name'] == 'INSIDE TABS' for t in TP):
-        pos = _intabs(feats, TP, tool, r, cut, pos, warn)
-    if feats['PURPLE'] and not any(t['name'] == 'PURPLE' for t in TP):
-        pos = _purple(feats, TP, tool, r, cut, pos, warn)
+    yt = [f for f in feats['INTABS'] if hom[id(f)] not in levels]      # not inside any part edge: last
+    pu = [f for f in feats['PURPLE'] if hom[id(f)] not in levels]
+    if yt: pos = _intabs(feats, TP, tool, r, cut, pos, warn, yt)
+    if pu: pos = _purple(feats, TP, tool, r, cut, pos, warn, pu)
     return TP, warn, tool
 
 # ---------------------------------------------------------------- writer (Cut2D 'G Code (mm)' format)
