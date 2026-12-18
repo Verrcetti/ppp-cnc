@@ -48,9 +48,11 @@ def contours(mv):
 def _circle(pts):
     """independent circle test: bbox square, every point within 1 % of the bbox radius"""
     w = np.ptp(pts, axis=0)
-    if w.min() <= 0 or w.max() - w.min() > 0.01 * w.max(): return None
-    c = pts.min(0) + w / 2; R = w.mean() / 2
-    return (c, R) if np.abs(np.hypot(*(pts - c).T) - R).max() < max(0.002, 0.01 * R) else None
+    if w.min() <= 0: return None
+    c = pts.min(0) + w / 2; R = w.mean() / 2; dev = np.abs(np.hypot(*(pts - c).T) - R).max()
+    if w.max() - w.min() <= 0.01 * w.max() and dev < max(0.002, 0.01 * R): return (c, R)
+    if R <= 2.0 and w.max() - w.min() <= 0.06 * w.max() and dev < 0.08 * R: return (c, R)   # small loosely drawn hole
+    return None
 
 def check(items, tap, W, H, thick, job, tool_dia, pass_depth, tab_thick=4.0, pocket_depth=1.3, kerf_depth=None, r45_depth=None):
     res = dict(errors=[], notes=[])

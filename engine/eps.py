@@ -164,10 +164,17 @@ def is_yellow(rgb): return rgb is not None and rgb[0] > 0.75 and rgb[1] > 0.75 a
 def circle_of(pts):
     """closed path that is a circle (Corel: 4 beziers, sometimes a loose approximation) -> (cx, cy, r) else None"""
     lo, hi = pts.min(0), pts.max(0); c = (lo + hi) / 2
-    if abs((hi - lo)[0] - (hi - lo)[1]) > 0.01 * max(hi - lo): return None
+    sq = abs((hi - lo)[0] - (hi - lo)[1]) <= 0.01 * max(hi - lo)
     d = np.linalg.norm(pts - c, axis=1); r = float((hi - lo).mean() / 2)
-    if r > 0 and np.max(np.abs(d - r)) < max(0.002, 0.01 * r):
+    if sq and r > 0 and np.max(np.abs(d - r)) < max(0.002, 0.01 * r):
         return (float(c[0]), float(c[1]), r)
+    # small round holes drawn loosely (polygon / slightly oval / rounded off in another program): still a hole of
+    # that size, so a Ø3 one stays a guide hole (user report 18/12/2569: Ø3 holes were treated as cut-outs)
+    if 0 < r <= 2.0 and abs((hi - lo)[0] - (hi - lo)[1]) <= 0.06 * max(hi - lo) and np.max(np.abs(d - r)) < 0.08 * r:
+        q = pts if np.allclose(pts[0], pts[-1]) else np.vstack([pts, pts[:1]])
+        a = abs(float(np.sum(q[:-1, 0] * q[1:, 1] - q[1:, 0] * q[:-1, 1]))) / 2
+        if 0.85 <= a / (np.pi * r * r) <= 1.05:
+            return (float(c[0]), float(c[1]), r)
     return None
 
 def _is_black(rgb): return rgb is not None and max(rgb) < 0.15
