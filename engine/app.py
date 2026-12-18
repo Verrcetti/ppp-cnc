@@ -48,7 +48,7 @@ def preview_data(items, TP, meta, moves, tool, W, H, thick, frames=None):
     draw = []
     for it in items:
         p = _thin(it['pts'])
-        draw.append(dict(k=it['kind'], c=1 if it['closed'] else 0, r=it.get('rgb'), p=np.round(p, 2).ravel().tolist()))
+        draw.append(dict(i=it.get('_i', -1), k=it['kind'], c=1 if it['closed'] else 0, r=it.get('rgb'), p=np.round(p, 2).ravel().tolist()))
     tps = []
     for m in meta:
         seg = moves[m['m0']:m['m1']]
@@ -85,12 +85,18 @@ def clamp_depth(d, t):
     """groove depth: at least 0.5, at most thickness - 1 (company rule 15/12/2569)"""
     return round(max(0.5, min(float(d), t - 1.0)), 2)
 
-def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None, kerf_depth=None, pocket_depth=None, r45_depth=None):
+def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None, kerf_depth=None, pocket_depth=None, r45_depth=None, skip=None):
     answers = answers or {}
+    skip = set(int(i) for i in (skip or []))
     w = wood or (None if multi else info['wood']) or sh['wood']
     if w is None: raise ValueError(f'แผ่น {sh["index"]}: ไม่รู้ชนิดไม้ (สีชิ้นงาน {sh["body_rgb"]}) — เลือกชนิดไม้เอง')
     t = float(thick) if thick else WOODS.get(w, sh['thick'])
     notes = list(sh['notes'])
+    if skip:
+        notes.append(f'ลบเส้นออก {len(skip)} เส้น (ไม่นำมาตัด)')
+        for e, n in _edges_left(sh, skip).items():
+            notes.append(f'ลบขอบชิ้นงานที่ {e} แต่ยังเหลือเส้นข้างใน {n} เส้น — เส้นพวกนั้นจะถูกตัดเป็นชิ้นเล็กแยก (ใช้ "ลบทั้งชิ้น" ถ้าจะเอาออกทั้งชิ้น)')
+        sh = dict(sh, items=[it for it in sh['items'] if it.get('_i') not in skip])
     kd_def = round(t - 2.0, 2)
     if kerf_depth not in (None, ''):
         kd_def = clamp_depth(kerf_depth, t)
@@ -177,11 +183,59 @@ def run(data, fname, opts=None):
 
 _STATE = {}
 
+def _mid(it):
+    p = np.asarray(it['pts']); return p[len(p) // 2]
+
+def _parts(sh):
+    """part edges of a sheet: closed BODY loops at even depth (0 = outer edge, 2 = a part inside another part's cut-out ...)"""
+    if '_parts' in sh: return sh['_parts']
+    from shapely.geometry import Polygon
+    L = []
+    for it in sh['items']:
+        if it['kind'] == 'BODY' and it['closed'] and len(it['pts']) >= 3:
+            pg = Polygon(it['pts']).buffer(0)
+            if pg.area > 0: L.append((it['_i'], pg))
+    dep = {i: sum(1 for j, q in L if j != i and q.area > pg.area and q.contains(pg.representative_point())) for i, pg in L}
+    sh['_parts'] = [(i, pg) for i, pg in L if dep[i] % 2 == 0]
+    return sh['_parts']
+
+def _owner(sh, it):
+    """the part edge an item belongs to: itself if it is one, else the smallest part edge around it"""
+    from shapely.geometry import Point
+    P = _parts(sh)
+    if any(i == it['_i'] for i, _ in P): return it['_i']
+    q = Point(_mid(it)); best = None
+    for i, pg in P:
+        if (pg.contains(q) or pg.exterior.distance(q) < 0.05) and (best is None or pg.area < best[1]): best = (i, pg.area)
+    return best[0] if best else None
+
+def _edges_left(sh, skip):
+    """deleted part edges whose inside lines were kept: {position text: count}"""
+    out = {}
+    for i in skip:
+        it = sh['items'][i] if 0 <= i < len(sh['items']) else None
+        if not it or not any(j == i for j, _ in _parts(sh)): continue
+        n = sum(1 for o in sh['items'] if o['_i'] != i and o['_i'] not in skip and _owner(sh, o) == i)
+        if n:
+            c = np.round(np.asarray(it['pts']).mean(0)); out[f'X{c[0]:g} Y{c[1]:g}'] = n
+    return out
+
+def part_ids(index, ids_json):
+    """'delete whole part': every line of the parts the given lines belong to (edge, holes, letters, purple…)"""
+    sh = _STATE['sheets'][int(index) - 1]
+    own = {_owner(sh, sh['items'][int(i)]) for i in json.loads(ids_json) if 0 <= int(i) < len(sh['items'])}
+    own.discard(None)
+    out = set(int(i) for i in json.loads(ids_json))
+    out |= {it['_i'] for it in sh['items'] if _owner(sh, it) in own}
+    return json.dumps(sorted(out))
+
 def open_eps(data, fname):
     """step 1 (fast): parse the EPS and list the sheets. JSON for the app."""
     try:
         info = parse_name(fname)
         S = eps.sheets(bytes(data))
+        for sh in S:
+            for n, it in enumerate(sh.get('items', [])): it['_i'] = n
         _STATE.clear(); _STATE.update(info=info, sheets=S, multi=len(S) > 1)
         out = []
         for sh in S:
@@ -191,7 +245,7 @@ def open_eps(data, fname):
                             wood=w, thick=t, bit=bit_for(t) if t else None, body=sh['body_rgb'], kinds=sh['kinds'],
                             notes=sh['notes'], ask=sh.get('ask', []),
                             pv=(dict(W=sh['W'], H=sh['H'], frames=sh.get('frames'), tps=[],
-                                     draw=[dict(k=it['kind'], c=1 if it['closed'] else 0, r=it.get('rgb'), p=np.round(_thin(it['pts']), 2).ravel().tolist())
+                                     draw=[dict(i=it['_i'], k=it['kind'], c=1 if it['closed'] else 0, r=it.get('rgb'), p=np.round(_thin(it['pts']), 2).ravel().tolist())
                                            for it in sh['items']]) if sh.get('ask') else None)))
         return json.dumps(dict(ok=True, info=info, multi=len(S) > 1, sheets=out), ensure_ascii=False)
     except ValueError as e:
@@ -202,7 +256,7 @@ def make(index, opts_json='{}'):
     try:
         o = json.loads(opts_json or '{}')
         sh = _STATE['sheets'][int(index) - 1]
-        r = run_sheet(sh, _STATE['info'], _STATE['multi'], o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers'), o.get('kerf_depth'), o.get('pocket_depth'), o.get('r45_depth'))
+        r = run_sheet(sh, _STATE['info'], _STATE['multi'], o.get('wood'), o.get('bit'), o.get('thick'), o.get('answers'), o.get('kerf_depth'), o.get('pocket_depth'), o.get('r45_depth'), o.get('skip'))
         return json.dumps(dict(ok=True, **r), ensure_ascii=False, separators=(',', ':'))
     except ValueError as e:
         return json.dumps(dict(ok=False, error=str(e)), ensure_ascii=False)

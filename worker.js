@@ -37,6 +37,9 @@ onmessage = async (e) => {
       py.FS.writeFile('/in.eps', lastData);
       py.globals.set('NAME', m.name);
       postMessage({ t: 'opened', id: m.id, res: JSON.parse(py.runPython('app.open_eps(open("/in.eps","rb").read(), NAME)')) });
+    } else if (m.t === 'part') {
+      py.globals.set('IDS', JSON.stringify(m.ids || []));
+      postMessage({ t: 'part', id: m.id, res: JSON.parse(py.runPython(`app.part_ids(${m.index | 0}, IDS)`)) });
     } else if (m.t === 'make') {
       py.globals.set('OPTS', JSON.stringify(m.opts || {}));
       const s = py.runPython(`app.make(${m.index | 0}, OPTS)`);
