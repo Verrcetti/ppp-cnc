@@ -2,6 +2,7 @@
 Pure python + numpy (runs in Pyodide).  Units: mm, origin = lower-left of the sheet frame."""
 import re, struct, math
 import numpy as np
+import shapely
 
 PT = 25.4 / 72.0
 OPS_PATH = {'m', 'l', 'L', 'c', 'C', '@c', 'n', 'N'}
@@ -281,6 +282,40 @@ def _sheet(subs, lo, hi):
             c = circle_of(mm)
             if c: it['circle'] = c
         items.append(it); kinds[kind] = kinds.get(kind, 0) + 1
+    # a part line that crosses itself (e.g. a corner traced twice plus a short closing chord after a sloppy Join Curves —
+    # looks fine in CorelDRAW): cut along its outer outline, the shape CorelDRAW fills (user report 22/12/2569, S0326K)
+    from shapely.geometry import Polygon as _Pg
+    from shapely.validation import make_valid as _mv
+    fixed = []
+    for it in items:
+        if it['kind'] != 'BODY' or not it['closed'] or len(it['pts']) < 4: continue
+        pg = _Pg(it['pts'])
+        if pg.is_valid: continue
+        g = shapely.union_all([q for q in getattr(_mv(pg), 'geoms', [_mv(pg)]) if q.geom_type == 'Polygon'] or [pg.buffer(0)])
+        if g.geom_type == 'MultiPolygon': g = max(g.geoms, key=lambda q: q.area)
+        if g.geom_type != 'Polygon' or g.area <= 0 or abs(g.area - abs(pg.buffer(0).area)) > 0.1 * g.area: continue
+        q = np.asarray(g.exterior.coords)[:-1]
+        it['pts'] = q; c = q.mean(0); fixed.append(f'X{c[0]:.0f} Y{c[1]:.0f}')
+    if fixed:
+        notes.append(f'เส้นชิ้นงานไขว้ตัวเอง {len(fixed)} เส้น (เช่น มุมโค้งลากซ้ำแล้วมีเส้นปิดลัดมุม) — ตัดตามขอบนอกของเส้นแทน ควรแก้แบบใน CorelDRAW: ' + ', '.join(fixed[:6]) + (' …' if len(fixed) > 6 else ''))
+    # open part lines lying exactly on a closed part line are leftover duplicates (e.g. an arc left behind after
+    # Join Curves): invisible in CorelDRAW, nothing to cut — drop them (user report 22/12/2569, S0326K)
+    openb = [it for it in items if it['kind'] == 'BODY' and not it['closed']]
+    if openb:
+        from shapely.geometry import LineString
+        from shapely.strtree import STRtree
+        rings = [LineString(np.vstack([it['pts'], it['pts'][:1]])) for it in items if it['kind'] == 'BODY' and it['closed'] and len(it['pts']) >= 3]
+        if rings:
+            tree = STRtree(rings); dup = []
+            for it in openb:
+                q = shapely.points(np.asarray(it['pts']))
+                for j in tree.query(LineString(it['pts']) if len(it['pts']) > 1 else q[0], predicate='dwithin', distance=0.02):
+                    if float(np.max(shapely.distance(q, rings[j]))) <= 0.02: dup.append(it); break
+            if dup:
+                ids = {id(it) for it in dup}
+                items[:] = [it for it in items if id(it) not in ids]
+                kinds['BODY'] -= len(dup)
+                notes.append(f'มีเส้นชิ้นงานซ้ำทับเส้นเดิม {len(dup)} เส้น (เส้นเปิดที่วางทับเส้นปิด) — ไม่นำมาตัด')
     ask = []
     if other_closed:
         def wn(k):
@@ -313,7 +348,6 @@ def _sheet(subs, lo, hi):
                                  dict(v='skip', t='ไม่ตัดเส้นนี้ (ข้าม)')]))
     if red_body and kinds.get('R45'):
         # black line counts as a chamfer only if it runs along a part edge (arrows / marks stay uncut)
-        import shapely
         from shapely.geometry import LineString, MultiLineString
         edges = MultiLineString([LineString(it['pts']) for it in items if it['kind'] == 'BODY'])
         for it in items:
