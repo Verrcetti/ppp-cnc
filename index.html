@@ -78,6 +78,10 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 #lgd{position:absolute;right:10px;top:92px;max-width:min(300px,48%);max-height:calc(100% - 170px);overflow:auto;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.35}
 #lgd:empty,#lgd.off{display:none}#lgd h4{margin:0 0 4px;font-size:12px;color:var(--mute);font-weight:600}#lgd h4+h4,#lgd div+h4{margin-top:8px}
 #lgd div{display:flex;gap:7px;align-items:center;margin:3px 0}#lgd i{flex:none;width:18px;height:4px;border-radius:2px}#lgd i.thin{height:2px}#lgd small{color:var(--mute);margin-left:auto;padding-left:6px;white-space:nowrap}
+.defs{margin:8px 0;padding:8px 10px;border:1px solid var(--bad);border-radius:10px;font-size:13px;color:var(--bad)}
+.defs ol{margin:6px 0 0;padding-left:0;list-style:none;max-height:260px;overflow:auto}.defs li{margin:4px 0;color:var(--ink)}
+.pin{border:1px solid var(--bad);background:transparent;color:var(--bad);border-radius:99px;padding:2px 8px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.pin:hover{background:var(--bad);color:#fff}
 #delbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:52px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:var(--panel);border:1px solid #e03131;border-radius:12px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:13px;max-width:calc(100% - 16px)}
 #delbar .btn{min-height:36px;padding:0 10px;font-size:13px}#delbar .btn.red{background:#e03131;border-color:#e03131;color:#fff}#delbar b{color:#e03131}
 .chip.del.on{border-color:#e03131;color:#e03131}
@@ -138,7 +142,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="7" width="20" height="18" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.6" opacity=".55"/><path d="M11 21V11h6a3 3 0 0 1 0 6h-6" fill="none" stroke="#ff8c00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
- <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 4.0</span></h1>
+ <h1 id="ttl">PPP.CNC<span class="ver" id="verb">V 4.1</span></h1>
  <button class="ib" id="palBtn" aria-label="จานสีมาตรฐาน" title="จานสีมาตรฐาน CorelDRAW"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.1-.9-1.5-.9-2.5 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/><circle cx="17" cy="10.5" r="1.2" fill="currentColor"/></svg></button>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
@@ -238,7 +242,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <p class="dln2"><b>ปุ่ม 📂 เปิดโฟลเดอร์</b> (เฉพาะคอม Windows): เปิดโฟลเดอร์ดาวน์โหลดแล้วเลือกไฟล์นั้นให้ · ต้องติดตั้งตัวช่วยครั้งแรกครั้งเดียว: <a href="tools/PPP-open-folder-setup.cmd" download>ดาวน์โหลดตัวติดตั้ง</a> แล้วดับเบิลคลิก (ถ้า Windows เตือน กด "ข้อมูลเพิ่มเติม" › "เรียกใช้ต่อไป") · ครั้งแรกที่กดปุ่ม เบราว์เซอร์จะถามว่าเปิด pppfolder ไหม ให้ติ๊ก "อนุญาตเสมอ"<br>ไฟล์ที่ใช้ <b>บันทึกเป็น…</b> อยู่ในโฟลเดอร์ที่เลือกเองตอนบันทึก · หรือกด <b>Ctrl + J</b> ในเบราว์เซอร์แล้วกดรูปโฟลเดอร์ข้างชื่อไฟล์</p></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 4.0';
+const APP_VER='V 4.1';
 const $=id=>document.getElementById(id);
 const COL={'GUIDE HOLES':'#e8590c','DRILL':'#c2255c','POCKET':'#1098ad','GROOVE':'#9c36b5','KERF':'#8f6838','INSIDE':'#2f9e44','INSIDE TABS':'#f08c00','PURPLE':'#7048e8','OUTSIDE':'#1971c2','R45':'#e03131'};
 const TH={'GUIDE HOLES':'รูไกด์','DRILL':'เจาะรูเล็ก','POCKET':'pocket','GROOVE':'ร่องตัวอักษร','KERF':'ร่องดัดโค้ง','INSIDE':'ตัดใน','INSIDE TABS':'ตัดใน + tab','PURPLE':'ตัดกลาง + tab','OUTSIDE':'ตัดนอก','R45':'R45'};
@@ -296,6 +300,13 @@ async function makeSheet(s){if(!ready(s)){renderJob();return}const job=JOB,tok=s
 let CUR=null; // {si,fi}
 let DEL=false,SEL=new Set(),BOX=null;   // delete-lines mode
 function tpSummary(f){return f.toolpaths.map(t=>`${TH[t.name.split(' L')[0]]||t.name}${t.name.includes(' L')?' ชั้น'+t.name.split(' L')[1]:''} ${t.n}`).join(' · ')}
+/* "X750.9 Y1642.4" in a message: tap to zoom there */
+function xyLinks(t,si){return t.replace(/X(-?[\d.]+)\s*Y(-?[\d.]+)/g,(m,x,y)=>`<button class="pin" data-xy="${si}|${x}|${y}">📍 ${m}</button>`)}
+let PIN=null;   // {si,x,y,box,i}: the spot being shown
+function goPin(si,x,y,box,i){const s=JOB.sheets[si-1];if(!s.res||!s.res.files.length)return;
+ if(!CUR||CUR.si!==si)selectFile(si,Math.max(0,s.res.files.findIndex(f=>!f.ok)));PIN={si,x,y,box,i};
+ requestAnimationFrame(()=>{const w=cv.clientWidth,h=cv.clientHeight,span=box?Math.max(box[2]-box[0],box[3]-box[1],20)*2.2:60;view.s=Math.min(w,h)/span;view.x=w/2-x*view.s;view.y=h/2+y*view.s;draw()});
+ if(innerWidth<900)window.scrollTo({top:0,behavior:'smooth'})}
 function renderJob(){if(!JOB)return;$('fname').textContent=JOB.name;$('fsize').textContent=(JOB.size/1048576).toFixed(1)+' MB · '+JOB.sheets.length+' แผ่น';
  const H=[];
  JOB.sheets.forEach(s=>{
@@ -317,16 +328,21 @@ function renderJob(){if(!JOB)return;$('fname').textContent=JOB.name;$('fsize').t
    if(opt&&opt.depth)h+=`<div class="sub"><b>ลึก</b><input class="dep" type="number" inputmode="decimal" min="0.5" max="${dmax}" step="0.1" value="${a.d!=null?a.d:(typeof opt.depth==='number'?opt.depth:+(th-2).toFixed(2))}" data-dep="${s.index}|${esc(q.id)}"> มม. <span class="hint" style="margin:0">ได้ 0.5 – ${dmax} (ไม้หนา ${th} − 1)</span></div>`;
    h+='</div>'});
   if(!(s.opts.wood||s.wood))h+=`<div class="ask"><b>❓ แผ่นนี้สีชิ้นงาน ${esc(s.body)} แอพพลิเคชั่นไม่รู้ว่าเป็นไม้อะไร — เลือกชนิดไม้ด้านบน</b></div>`;
+  const DF=(r&&r.defects)||[];
+  if(DF.length){const nm={cross:'เส้นไขว้ตัวเอง',dup:'เส้นซ้ำทับ',open:'เส้นไม่ปิด'},cnt={};DF.forEach(d=>cnt[d.t]=(cnt[d.t]||0)+1);
+   h+=`<div class="defs"><b>⚠ จุดบกพร่องในแบบ ${DF.length} จุด</b> <span class="hint" style="margin:0">(${Object.entries(cnt).map(([k,v])=>nm[k]+' '+v).join(' · ')}) — แตะ 📍 เพื่อซูมไปดู แล้วแก้ใน CorelDRAW</span><ol>${DF.map((d,i)=>`<li><button class="pin" data-pin="${s.index}|${i}">📍 ${i+1}</button> ${esc(d.text)}</li>`).join('')}</ol></div>`}
   if(s.error)h+=`<div class="file"><div class="row"><span class="st bad">!</span><span class="nm">${esc(s.error)}</span></div></div>`;
   if(s.running)h+=`<div class="file"><div class="row"><span class="st run"></span><span class="nm">กำลังคำนวณ…</span></div></div>`;
   if(r)r.files.forEach((f,i)=>{const cur=CUR&&CUR.si===s.index&&CUR.fi===i;
    h+=`<div class="file"><div class="row"><span class="st ${f.ok?'ok':'bad'}">${f.ok?'✓':'✗'}</span><span class="nm">${esc(f.name)}</span></div>
    <div class="sm">${f.ok?'ตรวจผ่าน':'<b style="color:var(--bad)">ไม่ผ่านการตรวจ — บันทึกไม่ได้</b>'} · ${f.job==='R45'?'ดอก R45 (End Mill 3 มม. ลงทีเดียว)':'ดอก '+f.job} · ประมาณ ${f.preview.minutes} นาที · ${f.lines.toLocaleString()} บรรทัด<br>${esc(tpSummary(f))}</div>`;
-   if(!f.ok)h+=`<ul class="err">${f.errors.slice(0,8).map(e=>`<li>${esc(e)}</li>`).join('')}${f.errors.length>8?`<li>…อีก ${f.errors.length-8} ข้อ</li>`:''}</ul>`;
+   if(!f.ok)h+=`<ul class="err">${f.errors.slice(0,8).map(e=>`<li>${xyLinks(esc(e),s.index)}</li>`).join('')}${f.errors.length>8?`<li>…อีก ${f.errors.length-8} ข้อ</li>`:''}</ul>`;
    const w=groupMsg(f.warn);if(w.length)h+=`<div class="note" style="margin-left:34px">${w.slice(0,6).map(esc).join('<br>')}${w.length>6?`<br>…อีก ${w.length-6} ข้อ`:''}</div>`;
    h+=`<div class="acts"><button class="btn${cur?' cur':''}" data-view="${s.index},${i}">ดูทางเดินดอก</button><button class="btn pri" data-save="${s.index},${i}"${f.ok?'':' disabled'}>บันทึก .tap</button>${window.showSaveFilePicker?`<button class="btn" data-saveas="${s.index},${i}"${f.ok?'':' disabled'}>บันทึกเป็น…</button>`:''}</div></div>`});
   h+='</div>';H.push(h)});
  $('sheets').innerHTML=H.join('');
+ document.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>{const[si,i]=b.dataset.pin.split('|').map(Number);const d=JOB.sheets[si-1].res.defects[i];goPin(si,d.x,d.y,d.box,i)});
+ document.querySelectorAll('[data-xy]').forEach(b=>b.onclick=()=>{const[si,x,y]=b.dataset.xy.split('|').map(Number);goPin(si,x,y,null,-1)});
  const files=allFiles(),okn=files.filter(x=>x.f.ok).length;
  $('allacts').innerHTML=files.length>1?`<button class="btn pri" id="saveZip"${okn===files.length?'':' disabled'}>บันทึกทุกไฟล์ (.zip)</button>${window.showDirectoryPicker?`<button class="btn" id="saveDir"${okn===files.length?'':' disabled'}>บันทึกลงโฟลเดอร์…</button>`:''}`:'';
  if(files.length)$('allacts').innerHTML+=`<button class="btn" id="savePv">บันทึกหน้า preview (.html)</button>`;
@@ -447,6 +463,12 @@ function draw(){const dpr=devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.hei
   if(showP){ctx.fillStyle='#2b8a3e';for(let j=0;j<Math.min(k,t.plunges.length);j++){const p=t.plunges[j];ctx.fillRect(X(p[0])-2.5,Y(p[1])-2.5,5,5)}}
   if(showR){ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#e03131';ctx.lineWidth=.8;ctx.beginPath();for(let j=0;j<t.rapids.length;j+=4){ctx.moveTo(X(t.rapids[j]),Y(t.rapids[j+1]));ctx.lineTo(X(t.rapids[j+2]),Y(t.rapids[j+3]))}ctx.stroke();ctx.restore()}});
  if(sim<1&&last){const n=last.length;ctx.fillStyle='#e03131';ctx.beginPath();ctx.arc(X(last[n-2]),Y(last[n-1]),6,0,7);ctx.fill()}
+ /* defects of this sheet: numbered red rings (the one being looked at blinks larger) */
+ const sh=curSheet(),DF=sh&&sh.res&&sh.res.defects||[];
+ if(DF.length){ctx.save();ctx.font='700 12px "IBM Plex Sans Thai",sans-serif';DF.forEach((d,i)=>{const cx=X(d.x),cy=Y(d.y),on=PIN&&PIN.si===sh.index&&PIN.i===i,R=on?18:11;
+   ctx.strokeStyle='#e03131';ctx.lineWidth=on?3:2;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();ctx.fillStyle='#e03131';ctx.fillText(String(i+1),cx+R+2,cy-R+4);
+   if(d.box&&on){ctx.setLineDash([5,4]);ctx.lineWidth=1.5;ctx.strokeRect(X(d.box[0])-4,Y(d.box[3])-4,(d.box[2]-d.box[0])*view.s+8,(d.box[3]-d.box[1])*view.s+8);ctx.setLineDash([])}});ctx.restore()}
+ if(PIN&&PIN.i<0&&sh&&PIN.si===sh.index){ctx.save();ctx.strokeStyle='#e03131';ctx.lineWidth=3;ctx.beginPath();ctx.arc(X(PIN.x),Y(PIN.y),16,0,7);ctx.stroke();ctx.restore()}
  /* delete mode: chosen lines in red, box being dragged */
  if(DEL){const m=DR.filter(o=>SEL.has(o.i));if(m.length){ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle='rgba(224,49,49,.35)';ctx.lineWidth=9;ctx.beginPath();m.forEach(o=>poly(o.p));ctx.stroke();
   ctx.strokeStyle='#e03131';ctx.lineWidth=2.4;ctx.beginPath();m.forEach(o=>poly(o.p));ctx.stroke();ctx.restore()}

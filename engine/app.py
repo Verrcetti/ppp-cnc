@@ -165,7 +165,7 @@ def run_sheet(sh, info, multi, wood=None, bit=None, thick=None, answers=None, ke
                           kinds=res.get('kinds', {}), lines=txt.count('\n'),
                           preview=preview_data(sh['items'], TP, meta, moves, tool, sh['W'], sh['H'], t, sh['frames'])))
     return dict(index=sh['index'], W=sh['W'], H=sh['H'], wood=w, thick=t, bit=b, kerf_depth=kd_def, pocket_depth=pd_def, r45_depth=r45_def, body=sh['body_rgb'], kinds=sh['kinds'],
-                notes=notes, files=files)
+                notes=notes, files=files, defects=[d for d in sh.get('defects', []) if d['k'] not in skip])
 
 def run(data, fname, opts=None):
     """opts: {sheet_index: dict(wood, bit, thick)} -> dict(info, sheets=[...])"""

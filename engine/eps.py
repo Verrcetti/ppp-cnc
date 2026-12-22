@@ -282,40 +282,31 @@ def _sheet(subs, lo, hi):
             c = circle_of(mm)
             if c: it['circle'] = c
         items.append(it); kinds[kind] = kinds.get(kind, 0) + 1
-    # a part line that crosses itself (e.g. a corner traced twice plus a short closing chord after a sloppy Join Curves —
-    # looks fine in CorelDRAW): cut along its outer outline, the shape CorelDRAW fills (user report 22/12/2569, S0326K)
-    from shapely.geometry import Polygon as _Pg
-    from shapely.validation import make_valid as _mv
-    fixed = []
-    for it in items:
-        if it['kind'] != 'BODY' or not it['closed'] or len(it['pts']) < 4: continue
+    # file defects are NOT repaired (user 22/12/2569: a wrong EPS must stay unsaveable) — only located exactly,
+    # so the operator can find and fix them in CorelDRAW
+    defects = []
+    from shapely.geometry import Polygon as _Pg, LineString as _Ls
+    from shapely.validation import explain_validity as _ev
+    rings = [(it, _Ls(np.vstack([it['pts'], it['pts'][:1]]))) for it in items
+             if it['kind'] == 'BODY' and it['closed'] and len(it['pts']) >= 3]
+    for it, ring in rings:
         pg = _Pg(it['pts'])
-        if pg.is_valid: continue
-        g = shapely.union_all([q for q in getattr(_mv(pg), 'geoms', [_mv(pg)]) if q.geom_type == 'Polygon'] or [pg.buffer(0)])
-        if g.geom_type == 'MultiPolygon': g = max(g.geoms, key=lambda q: q.area)
-        if g.geom_type != 'Polygon' or g.area <= 0 or abs(g.area - abs(pg.buffer(0).area)) > 0.1 * g.area: continue
-        q = np.asarray(g.exterior.coords)[:-1]
-        it['pts'] = q; c = q.mean(0); fixed.append(f'X{c[0]:.0f} Y{c[1]:.0f}')
-    if fixed:
-        notes.append(f'เส้นชิ้นงานไขว้ตัวเอง {len(fixed)} เส้น (เช่น มุมโค้งลากซ้ำแล้วมีเส้นปิดลัดมุม) — ตัดตามขอบนอกของเส้นแทน ควรแก้แบบใน CorelDRAW: ' + ', '.join(fixed[:6]) + (' …' if len(fixed) > 6 else ''))
-    # open part lines lying exactly on a closed part line are leftover duplicates (e.g. an arc left behind after
-    # Join Curves): invisible in CorelDRAW, nothing to cut — drop them (user report 22/12/2569, S0326K)
-    openb = [it for it in items if it['kind'] == 'BODY' and not it['closed']]
-    if openb:
-        from shapely.geometry import LineString
-        from shapely.strtree import STRtree
-        rings = [LineString(np.vstack([it['pts'], it['pts'][:1]])) for it in items if it['kind'] == 'BODY' and it['closed'] and len(it['pts']) >= 3]
-        if rings:
-            tree = STRtree(rings); dup = []
-            for it in openb:
-                q = shapely.points(np.asarray(it['pts']))
-                for j in tree.query(LineString(it['pts']) if len(it['pts']) > 1 else q[0], predicate='dwithin', distance=0.02):
-                    if float(np.max(shapely.distance(q, rings[j]))) <= 0.02: dup.append(it); break
-            if dup:
-                ids = {id(it) for it in dup}
-                items[:] = [it for it in items if id(it) not in ids]
-                kinds['BODY'] -= len(dup)
-                notes.append(f'มีเส้นชิ้นงานซ้ำทับเส้นเดิม {len(dup)} เส้น (เส้นเปิดที่วางทับเส้นปิด) — ไม่นำมาตัด')
+        if not pg.is_valid:
+            m = re.search(r'\[([-\d.e]+)\s+([-\d.e]+)\]', _ev(pg))
+            x, y = (float(m.group(1)), float(m.group(2))) if m else tuple(np.asarray(it['pts']).mean(0))
+            b0 = np.asarray(it['pts']).min(0); b1 = np.asarray(it['pts']).max(0)
+            defects.append(dict(k=next(n for n, o in enumerate(items) if o is it), t='cross', x=round(x, 1), y=round(y, 1), box=[*np.round(b0, 1).tolist(), *np.round(b1, 1).tolist()],
+                                text=f'เส้นชิ้นงานไขว้ตัวเองที่ X{x:.1f} Y{y:.1f} (เช่น ลากเส้นซ้ำแล้วมีเส้นปิดลัดมุม) — ชิ้นขนาด {b1[0]-b0[0]:.0f} × {b1[1]-b0[1]:.0f} มม.'))
+    for it in items:
+        if it['kind'] != 'BODY' or it['closed'] or len(it['pts']) < 2: continue
+        p = np.asarray(it['pts']); L = float(np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1)))
+        q = shapely.points(p); on = any(float(np.max(shapely.distance(q, r))) <= 0.02 for _, r in rings)
+        gap = float(np.linalg.norm(p[0] - p[-1]))
+        if on: txt = f'เส้นเปิดซ้ำทับเส้นปิด ยาว {L:.1f} มม. ที่ X{p[0][0]:.1f} Y{p[0][1]:.1f} → X{p[-1][0]:.1f} Y{p[-1][1]:.1f} — ลบเส้นนี้ทิ้ง'
+        elif gap < 2.0: txt = f'เส้นเกือบปิด (ปลายห่างกัน {gap:.2f} มม.) ที่ X{p[0][0]:.1f} Y{p[0][1]:.1f} — Close Curve / Join Curves'
+        else: txt = f'เส้นชิ้นงานไม่ปิด ยาว {L:.1f} มม. ปลาย X{p[0][0]:.1f} Y{p[0][1]:.1f} และ X{p[-1][0]:.1f} Y{p[-1][1]:.1f} — Join Curves กับเส้นข้างเคียง'
+        defects.append(dict(k=next(n for n, o in enumerate(items) if o is it), t='dup' if on else 'open', x=round(float(p[len(p) // 2][0]), 1), y=round(float(p[len(p) // 2][1]), 1),
+                            box=[*np.round(p.min(0), 1).tolist(), *np.round(p.max(0), 1).tolist()], text=txt))
     ask = []
     if other_closed:
         def wn(k):
@@ -360,7 +351,7 @@ def _sheet(subs, lo, hi):
         notes.append(f'มีเส้นสีดำ {kinds["BLACK"]} เส้นในกรอบ เช่น ลูกศร (ไม่ตัด)')
     items = [it for it in items if it['kind'] != 'BLACK']
     return dict(items=items, W=round(W, 3), H=round(H, 3), body_rgb=hexrgb(body), wood=wood, thick=thick,
-                notes=notes, kinds=kinds, empty=False, ask=ask)
+                notes=notes, kinds=kinds, empty=False, ask=ask, defects=defects)
 
 def sheet_items(data: bytes):
     """single-sheet convenience (first sheet)"""
